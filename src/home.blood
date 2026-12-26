@@ -1,0 +1,496 @@
+namespace app
+
+pub fn playlist_title(pt: bool, pl: Playlist) -> str {
+    if pt { return pl.title.clone() }
+    if pl.id == 0 { "Golden Classics" }
+    else if pl.id == 1 { "Clube & Minas" }
+    else if pl.id == 2 { "Samba & Courtyard" }
+    else if pl.id == 3 { "BR Rap & Poetry" }
+    else if pl.id == 4 { "Soul & Bahia" }
+    else { "Rock & Psychedelia" }
+}
+
+pub fn playlist_sub(pt: bool, pl: Playlist) -> str {
+    if pt { return pl.subtitle.clone() }
+    if pl.id == 0 { "Tim Maia, Elis, Chico, Milton & Cartola" }
+    else if pl.id == 1 { "Milton Nascimento, Lô Borges & Djavan" }
+    else if pl.id == 2 { "Jorge Ben Jor, Cartola, Alcione & Seu Jorge" }
+    else if pl.id == 3 { "Racionais, Emicida, BK, Criolo & Baco" }
+    else if pl.id == 4 { "Liniker, BaianaSystem, Novos Baianos & Gilsons" }
+    else { "Legião, Secos & Molhados, Raul & Mutantes" }
+}
+
+pub fn home_page(s: State, mut v: native.View<Msg>, p: Palette, active: Track) {
+    let pt = s.lang_pt
+    let top = v.env.top + 12.0
+    let bottom = v.env.bottom + 158.0
+    let full_w = clamp_f32(v.env.width - 40.0, 260.0, 600.0)
+    let half_w = clamp_f32((v.env.width - 50.0) * 0.5, 130.0, 280.0)
+
+    v.scroll_with("home_scroll", native.Style { flex: 1.0, background: PAPER }, native.ScrollOptions { bars: false }) { v =>
+        v.col("home_inner", native.Style { padding_top: top, padding_bottom: bottom, gap: 22.0 }) { v =>
+            // Top Brand Header + Filter Chips
+            v.col("home_top", native.Style { padding_x: 20.0, gap: 12.0 }) { v =>
+                v.row("brand_bar", native.Style { align: .Center, justify: .Between }) { v =>
+                    v.row("brand_l", native.Style { align: .Center, gap: 8.0 }) { v =>
+                        ico_bloodify(mut v, "logo", 28.0)
+                        v.text("brand", "BLOODIFY", native.Style { font: p.anton, font_size: 28.0, line_height: 32.0, letter_spacing: 0.5, color: p.ink })
+                    }
+                    v.col("snd_top", native.Style {
+                        width: 36.0
+                        height: 36.0
+                        align: .Center
+                        justify: .Center
+                        press_scale: 0.92
+                        ..glass_pill(p, s.audio_on)
+                    }) { v =>
+                        v.on_press(.ToggleAudio)
+                        v.label(tr(pt, "Toggle audio", "Alternar áudio"))
+                        ico_volume(mut v, "v", 17.0, if s.audio_on { native.WHITE } else { p.soft }, s.audio_on)
+                    }
+                }
+
+                v.strip("home_chips", native.Style { height: 34.0 }, native.ScrollOptions { bars: false }) { v =>
+                    v.row("c_row", native.Style { gap: 8.0, align: .Center }) { v =>
+                        for i in 0..GENRES.len() {
+                            let on = s.home_filter == i
+                            v.col("hf$i", native.Style {
+                                height: 32.0
+                                padding_x: 14.0
+                                align: .Center
+                                justify: .Center
+                                press_scale: 0.95
+                                ..glass_pill(p, on)
+                            }) { v =>
+                                v.on_press(.SetHomeFilter(i))
+                                v.text("t", genre_label(pt, i), native.Style { font_size: 12.0, weight: .Semibold, color: if on { native.WHITE } else { p.soft } })
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Spotify 2x3 Quick-Pick Playlist Grid
+            if s.playlists.len() >= 6 && s.tracks.len() >= FEATURED_COUNT {
+                v.col("quick_grid", native.Style { padding_x: 20.0, gap: 8.0 }) { v =>
+                    v.row("qr0", native.Style { gap: 8.0 }) { v =>
+                        quick_tile(s, mut v, p, 0)
+                        quick_tile(s, mut v, p, 1)
+                    }
+                    v.row("qr1", native.Style { gap: 8.0 }) { v =>
+                        quick_tile(s, mut v, p, 2)
+                        quick_tile(s, mut v, p, 3)
+                    }
+                    v.row("qr2", native.Style { gap: 8.0 }) { v =>
+                        quick_tile(s, mut v, p, 4)
+                        quick_tile(s, mut v, p, 5)
+                    }
+                }
+            }
+
+            if s.home_filter > 0 && s.home_filter < GENRES.len() {
+                let target = GENRES[s.home_filter]
+                v.col("filt_sec", native.Style { padding_x: 20.0, gap: 12.0 }) { v =>
+                    v.text("ft", genre_label(pt, s.home_filter), native.Style { font: p.anton, font_size: 28.0, line_height: 32.0, color: p.ink })
+                    let shown: Vec<u64> = []
+                    for i in 0..FEATURED_COUNT {
+                        if s.tracks[i].genre == target { shown.push(i) }
+                    }
+                    let row_n = (shown.len() + 1) / 2
+                    for r in 0..row_n {
+                        let a = shown[r * 2]
+                        v.row("fr$r", native.Style { gap: 12.0 }) { v =>
+                            big_album_card(s.tracks[a], a, s.tracks[a].id == active.id, half_w, half_w, mut v, p)
+                            if r * 2 + 1 < shown.len() {
+                                let b = shown[r * 2 + 1]
+                                big_album_card(s.tracks[b], b, s.tracks[b].id == active.id, half_w, half_w, mut v, p)
+                            } else {
+                                v.space("pad", native.Style { flex: 1.0 })
+                            }
+                        }
+                    }
+                }
+            } else if s.tracks.len() >= FEATURED_COUNT {
+                // Custom Editorial Banner 1: Gold Vinyl Sessions
+                editorial_banner(
+                    mut v,
+                    p,
+                    "bn_gold",
+                    "asset:banner_gold.jpg",
+                    tr(pt, "GOLD SESSIONS", "SESSÕES DE OURO"),
+                    tr(pt, "Analog Brazilian classics · Vinyl Edition", "Clássicos brasileiros analógicos · Edição Vinil"),
+                    tr(pt, "Play", "Tocar"),
+                    full_w,
+                    .PlayFromPlaylist(0, 0),
+                )
+
+                // Spotify-inspired "On Repeat" quick-play track list right on Home
+                v.col("hot_sec", native.Style { padding_x: 20.0, gap: 4.0 }) { v =>
+                    v.text("hh", tr(pt, "On Repeat", "Não sai do seu fone"), native.Style { font: p.anton, font_size: 24.0, line_height: 28.0, color: p.ink, margin_bottom: 4.0 })
+                    let hot_ids: [u64; 3] = [0, 2, 17]
+                    for hi in 0..hot_ids.len() {
+                        let idx = hot_ids[hi]
+                        let ht = s.tracks[idx]
+                        let is_cur = ht.id == active.id
+                        let liked = s.is_liked(ht.id)
+                        v.row("ht$idx", native.Style {
+                            height: 60.0
+                            align: .Center
+                            gap: 12.0
+                            press_opacity: 0.60
+                        }) { v =>
+                            v.on_press(.PlayOpen(idx))
+                            v.col("im", native.Style {
+                                width: 50.0
+                                height: 50.0
+                                radius: 8.0
+                                overflow: .Hidden
+                                background: CARD_DARK
+                                border_width: if is_cur { 1.5 } else { 0.0 }
+                                border_color: BLOOD
+                            }) { v =>
+                                v.image("c", ht.cover, .Cover, native.Style { width: 50.0, height: 50.0 })
+                            }
+                            v.col("inf", native.Style { flex: 1.0, gap: 2.0 }) { v =>
+                                v.lines("t", ht.title, 1, native.Style { font_size: 15.0, weight: .Semibold, color: if is_cur { BLOOD_BRIGHT } else { p.ink } })
+                                v.lines("a", "${ht.artist} · ${ht.year}", 1, native.Style { font_size: 12.5, color: p.soft })
+                            }
+                            v.col("lk", native.Style { width: 36.0, height: 36.0, align: .Center, justify: .Center, press_scale: 0.88 }) { v =>
+                                v.on_press(.ToggleLike(ht.id))
+                                ico_heart(mut v, "h", 18.0, if liked { BLOOD } else { p.soft }, liked)
+                            }
+                        }
+                    }
+                }
+
+                // Shelf 1: Curated Playlists
+                v.col("sh_pl", native.Style { gap: 10.0 }) { v =>
+                    v.text("h", tr(pt, "Curated Playlists", "Playlists Brasileiras"), native.Style { padding_x: 20.0, font: p.anton, font_size: 24.0, line_height: 28.0, color: p.ink })
+                    v.strip("pl_strip", native.Style { height: 184.0 }, native.ScrollOptions { bars: false }) { v =>
+                        v.row("pl_row", native.Style { padding_x: 20.0, gap: 12.0 }) { v =>
+                            for i in 0..s.playlists.len() {
+                                let pl = s.playlists[i]
+                                let cov = s.tracks[pl.cover_idx].cover
+                                v.col("plc$i", native.Style {
+                                    width: 152.0
+                                    height: 180.0
+                                    radius: 14.0
+                                    overflow: .Hidden
+                                    background: CARD_DARK
+                                    press_scale: 0.97
+                                }) { v =>
+                                    v.on_press(.OpenPlaylist(i.to_i64()))
+                                    v.image("im", cov, .Cover, native.Style { position: .Absolute, left: 0.0, top: 0.0, width: 152.0, height: 180.0 })
+                                    v.space("sc", native.Style {
+                                        position: .Absolute
+                                        left: 0.0
+                                        right: 0.0
+                                        top: 44.0
+                                        bottom: 0.0
+                                        background: PAPER.fade(0.0)
+                                        gradient_to: PAPER.fade(0.92)
+                                        gradient_angle: 180.0
+                                    })
+                                    v.col("tx", native.Style { flex: 1.0, padding: 12.0, justify: .End, gap: 2.0 }) { v =>
+                                        v.lines("t", playlist_title(pt, pl), 1, native.Style { font: p.anton, font_size: 19.0, line_height: 22.0, color: p.ink })
+                                        v.lines("s", playlist_sub(pt, pl), 2, native.Style { font_size: 11.0, line_height: 14.0, color: p.ink.fade(0.76) })
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Custom Editorial Banner 2: Midnight Soul & Acoustic Tubes
+                editorial_banner(
+                    mut v,
+                    p,
+                    "bn_mid",
+                    "asset:banner_midnight.jpg",
+                    tr(pt, "MIDNIGHT SOUL", "ALMA DA MADRUGADA"),
+                    tr(pt, "Warm tubes, acoustic strings & late grooves", "Cordas acústicas, válvulas e grooves noturnos"),
+                    tr(pt, "Listen", "Ouvir"),
+                    full_w,
+                    .OpenPlaylist(4),
+                )
+
+                // Shelf 2: Golden Classics
+                track_shelf(s, mut v, p, active, "sh_mpb", tr(pt, "Golden Classics", "Clássicos de Ouro"), [0, 1, 2, 3, 5, 6, 8, 9, 13, 14])
+
+                // Album Spotlight Banner 3: Águas de Março
+                let spot_idx: u64 = 17
+                let spot = s.tracks[spot_idx]
+                v.col("spot_wrap", native.Style { padding_x: 20.0 }) { v =>
+                    v.col("spot_card", native.Style {
+                        height: 148.0
+                        radius: 16.0
+                        overflow: .Hidden
+                        background: CARD_DARK
+                        border_width: 1.0
+                        border_color: LINE
+                        press_scale: 0.98
+                    }) { v =>
+                        v.on_press(.PlayOpen(spot_idx))
+                        v.image("sp_img", spot.cover, .Cover, native.Style { position: .Absolute, left: 0.0, top: -34.0, width: full_w, height: 240.0 })
+                        v.space("sp_grad", native.Style {
+                            position: .Absolute
+                            left: 0.0
+                            right: 0.0
+                            top: 0.0
+                            bottom: 0.0
+                            background: PAPER.fade(0.14)
+                            gradient_to: PAPER.fade(0.90)
+                            gradient_angle: 175.0
+                        })
+                        v.row("sp_body", native.Style { flex: 1.0, padding: 16.0, align: .End, justify: .Between }) { v =>
+                            v.col("sp_txt", native.Style { flex: 1.0, gap: 3.0 }) { v =>
+                                v.text("st", "ÁGUAS DE MARÇO", native.Style { font: p.anton, font_size: 28.0, line_height: 32.0, color: p.ink })
+                                v.text("sa", "Elis Regina & Tom Jobim · 1974", native.Style { font_size: 13.0, weight: .Medium, color: p.ink.fade(0.84) })
+                            }
+                            v.row("sp_play", native.Style {
+                                height: 36.0
+                                padding_x: 16.0
+                                align: .Center
+                                gap: 6.0
+                                radius: 18.0
+                                background: BLOOD
+                            }) { v =>
+                                ico_play(mut v, "pi", 13.0, native.WHITE)
+                                v.text("pl", tr(pt, "Play", "Tocar"), native.Style { font_size: 13.0, weight: .Semibold, color: native.WHITE })
+                            }
+                        }
+                    }
+                }
+
+                // Shelf 3: Rap & Poetry
+                track_shelf(s, mut v, p, active, "sh_rap", tr(pt, "Rap & Poetry", "Rap & Poesia"), [4, 18, 19, 10, 11, 25])
+
+                // Shelf 4: Samba, Bahia & Rock
+                track_shelf(s, mut v, p, active, "sh_mix", tr(pt, "Samba, Bahia & Rock", "Samba, Bahia & Rock"), [7, 16, 21, 30, 31, 12, 22, 23, 24, 26, 27])
+            }
+        }
+    }
+}
+
+priv fn editorial_banner(
+    mut v: native.View<Msg>,
+    p: Palette,
+    key: str,
+    asset: str,
+    title: str,
+    subtitle: str,
+    cta: str,
+    full_w: f32,
+    action: Msg,
+) {
+    v.col("${key}_wrap", native.Style { padding_x: 20.0 }) { v =>
+        v.col(key, native.Style {
+            height: 158.0
+            radius: 16.0
+            overflow: .Hidden
+            background: CARD_DARK
+            border_width: 1.0
+            border_color: BLOOD.fade(0.32)
+            press_scale: 0.98
+        }) { v =>
+            v.on_press(action.clone())
+            v.image("img", asset, .Cover, native.Style { position: .Absolute, left: 0.0, top: 0.0, width: full_w, height: 158.0 })
+            v.space("scrim", native.Style {
+                position: .Absolute
+                left: 0.0
+                right: 0.0
+                top: 0.0
+                bottom: 0.0
+                background: PAPER.fade(0.76)
+                gradient_to: PAPER.fade(0.14)
+                gradient_angle: 90.0
+            })
+            v.col("body", native.Style { flex: 1.0, padding: 16.0, justify: .Between }) { v =>
+                v.col("txt", native.Style { width: full_w * 0.64, gap: 4.0 }) { v =>
+                    v.lines("t", title, 1, native.Style { font: p.anton, font_size: 28.0, line_height: 31.0, color: p.ink })
+                    v.lines("s", subtitle, 2, native.Style { font_size: 12.5, line_height: 16.5, color: p.ink.fade(0.82) })
+                }
+                v.row("cta", native.Style {
+                    align: .Center
+                    gap: 6.0
+                    height: 34.0
+                    padding_x: 15.0
+                    radius: 17.0
+                    background: BLOOD
+                    align_self: .Start
+                }) { v =>
+                    ico_play(mut v, "pi", 12.0, native.WHITE)
+                    v.text("ct", cta, native.Style { font_size: 12.5, weight: .Bold, color: native.WHITE })
+                }
+            }
+        }
+    }
+}
+
+priv fn quick_tile(s: State, mut v: native.View<Msg>, p: Palette, pl_idx: u64) {
+    let pl = s.playlists[pl_idx]
+    let cov = s.tracks[pl.cover_idx].cover
+    v.row("q$pl_idx", native.Style {
+        flex: 1.0
+        height: 54.0
+        radius: 10.0
+        overflow: .Hidden
+        align: .Center
+        gap: 10.0
+        background: native.rgb(0x181114)
+        press_scale: 0.97
+    }) { v =>
+        v.on_press(.OpenPlaylist(pl_idx.to_i64()))
+        v.col("im", native.Style { width: 54.0, height: 54.0, overflow: .Hidden, background: CARD_DARK }) { v =>
+            v.image("c", cov, .Cover, native.Style { width: 54.0, height: 54.0 })
+        }
+        v.lines("t", playlist_title(s.lang_pt, pl), 2, native.Style { flex: 1.0, padding_right: 8.0, font_size: 12.5, line_height: 15.5, weight: .Semibold, color: p.ink })
+    }
+}
+
+priv fn track_shelf(s: State, mut v: native.View<Msg>, p: Palette, active: Track, key: str, heading: str, indices: Vec<u64>) {
+    v.col(key, native.Style { gap: 10.0 }) { v =>
+        v.text("h", heading, native.Style { padding_x: 20.0, font: p.anton, font_size: 24.0, line_height: 28.0, color: p.ink })
+        v.strip("st", native.Style { height: 202.0 }, native.ScrollOptions { bars: false }) { v =>
+            v.row("rw", native.Style { padding_x: 20.0, gap: 12.0 }) { v =>
+                for i in 0..indices.len() {
+                    let idx = indices[i]
+                    if idx < s.tracks.len() {
+                        let t = s.tracks[idx]
+                        big_album_card(t, idx, t.id == active.id, 144.0, 144.0, mut v, p)
+                    }
+                }
+            }
+        }
+    }
+}
+
+priv fn big_album_card(t: Track, idx: u64, is_cur: bool, w: f32, h: f32, mut v: native.View<Msg>, p: Palette) {
+    v.col("c${t.id}", native.Style {
+        width: w
+        gap: 7.0
+        press_scale: 0.97
+    }) { v =>
+        v.on_press(.PlayIndex(idx))
+        v.col("art", native.Style {
+            width: w
+            height: h
+            radius: 10.0
+            overflow: .Hidden
+            background: CARD_DARK
+            border_width: if is_cur { 2.0 } else { 0.0 }
+            border_color: BLOOD
+        }) { v =>
+            v.image("im", t.cover, .Cover, native.Style { width: w, height: h })
+        }
+        v.col("tx", native.Style { gap: 2.0 }) { v =>
+            v.lines("tt", t.title, 1, native.Style { font_size: 13.5, weight: .Semibold, color: if is_cur { BLOOD_BRIGHT } else { p.ink } })
+            v.lines("ar", "${t.artist} · ${t.year}", 1, native.Style { font_size: 11.5, color: p.soft, tabular: true })
+        }
+    }
+}
+
+pub fn playlist_screen(s: State, mut v: native.View<Msg>, p: Palette, active: Track, pl_idx: u64) {
+    if pl_idx >= s.playlists.len() || s.tracks.is_empty() { return }
+    let pt = s.lang_pt
+    let pl = s.playlists[pl_idx]
+    let cov = s.tracks[pl.cover_idx].cover
+    let top = v.env.top + 10.0
+    let bottom = v.env.bottom + 158.0
+    let full_w = clamp_f32(v.env.width, 320.0, 640.0)
+
+    v.col("pl_page", native.Style { flex: 1.0, background: PAPER }) { v =>
+        v.scroll_with("pl_scroll", native.Style { flex: 1.0 }, native.ScrollOptions { bars: false }) { v =>
+            v.col("pl_body", native.Style { padding_bottom: bottom }) { v =>
+                v.col("pl_hero", native.Style { height: 290.0, overflow: .Hidden, background: CARD_DARK }) { v =>
+                    v.image("bg", cov, .Cover, native.Style { position: .Absolute, left: 0.0, top: 0.0, width: full_w, height: 290.0 })
+                    v.space("sc", native.Style {
+                        position: .Absolute
+                        left: 0.0
+                        right: 0.0
+                        top: 0.0
+                        bottom: 0.0
+                        background: PAPER.fade(0.18)
+                        gradient_to: PAPER
+                        gradient_angle: 180.0
+                    })
+                    v.col("top_nav", native.Style { padding_top: top, padding_x: 20.0 }) { v =>
+                        v.col("back", native.Style {
+                            width: 38.0
+                            height: 38.0
+                            radius: 19.0
+                            align: .Center
+                            justify: .Center
+                            background: PAPER.fade(0.65)
+                            press_scale: 0.92
+                        }) { v =>
+                            v.on_press(.OpenPlaylist(-1))
+                            v.label(tr(pt, "Back", "Voltar"))
+                            ico_back(mut v, "b", 20.0, p.ink)
+                        }
+                    }
+                    v.col("hero_info", native.Style { flex: 1.0, padding_x: 20.0, padding_bottom: 18.0, justify: .End, gap: 6.0 }) { v =>
+                        v.text("pt", playlist_title(pt, pl), native.Style { font: p.anton, font_size: 38.0, line_height: 42.0, color: p.ink })
+                        let tracks_word = tr(pt, "tracks", "faixas")
+                        v.text("ps", "${playlist_sub(pt, pl)} · ${pl.items.len()} $tracks_word", native.Style { font_size: 13.0, color: p.ink.fade(0.80) })
+                        v.row("p_btns", native.Style { gap: 10.0, margin_top: 8.0 }) { v =>
+                            v.row("play_all", native.Style {
+                                height: 42.0
+                                padding_x: 20.0
+                                align: .Center
+                                gap: 8.0
+                                radius: 21.0
+                                background: BLOOD
+                                press_scale: 0.96
+                            }) { v =>
+                                v.on_press(.PlayFromPlaylist(pl_idx, pl.items[0]))
+                                ico_play(mut v, "pi", 16.0, native.WHITE)
+                                v.text("l", tr(pt, "Play", "Tocar"), native.Style { font_size: 14.0, weight: .Semibold, color: native.WHITE })
+                            }
+                            v.row("shuf_all", native.Style {
+                                height: 42.0
+                                padding_x: 18.0
+                                align: .Center
+                                gap: 8.0
+                                press_scale: 0.96
+                                ..glass_pill(p, false)
+                            }) { v =>
+                                v.on_press(.ShufflePlaylist(pl_idx))
+                                ico_shuffle(mut v, "si", 16.0, p.ink)
+                                v.text("l", tr(pt, "Shuffle", "Aleatório"), native.Style { font_size: 14.0, weight: .Semibold, color: p.ink })
+                            }
+                        }
+                    }
+                }
+
+                v.col("pl_list", native.Style { padding_x: 20.0, padding_top: 6.0 }) { v =>
+                    for i in 0..pl.items.len() {
+                        let idx = pl.items[i]
+                        if idx < s.tracks.len() {
+                            let t = s.tracks[idx]
+                            let is_cur = t.id == active.id
+                            v.row("tr$i", native.Style {
+                                height: 68.0
+                                align: .Center
+                                gap: 12.0
+                                border_top: if i == 0 { 0.0 } else { 1.0 }
+                                border_color: LINE
+                                press_opacity: 0.55
+                            }) { v =>
+                                v.on_press(.PlayFromPlaylist(pl_idx, idx))
+                                v.col("art", native.Style { width: 48.0, height: 48.0, radius: 8.0, overflow: .Hidden, background: CARD_DARK, border_width: if is_cur { 1.5 } else { 0.0 }, border_color: BLOOD }) { v =>
+                                    v.image("im", t.cover, .Cover, native.Style { width: 48.0, height: 48.0 })
+                                }
+                                v.col("inf", native.Style { flex: 1.0, gap: 2.0 }) { v =>
+                                    v.lines("ti", t.title, 1, native.Style { font_size: 15.0, weight: .Semibold, color: if is_cur { BLOOD_BRIGHT } else { p.ink } })
+                                    v.lines("ar", "${t.artist} · ${t.year}", 1, native.Style { font_size: 12.0, color: p.soft, tabular: true })
+                                }
+                                v.text("dur", fmt_time(t.duration), native.Style { font: .Mono, font_size: 12.0, color: p.dim, tabular: true })
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

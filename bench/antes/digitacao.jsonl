@@ -1,0 +1,40 @@
+{"app": "blood", "rodada": 0, "texto": "construcao", "js_ms": 14.0616848, "cpu_ms": 70.83506183663674, "ritmo_ms": 381.44264221191406}
+{"app": "blood", "rodada": 0, "texto": "caetano veloso", "js_ms": 14.175054928571429, "cpu_ms": 38.953807016118205, "ritmo_ms": 271.66504519326344}
+{"app": "blood", "rodada": 0, "texto": "aguas de marco", "js_ms": 18.247923785714285, "cpu_ms": 77.9934535289917, "ritmo_ms": 290.2919224330357}
+{"app": "blood", "rodada": 0, "texto": "samba da bencao", "js_ms": 18.944523066666665, "cpu_ms": 86.74722418864795, "ritmo_ms": 272.16590245564777}
+{"app": "blood", "rodada": 0, "texto": "alvorda", "js_ms": 29.126791714285712, "cpu_ms": 112.64307014193949, "ritmo_ms": 519.944395337786}
+{"app": "rn", "rodada": 0, "texto": "construcao", "js_ms": 82.9297541, "cpu_ms": 201.7499241213209, "ritmo_ms": 434.94858741760254}
+{"app": "rn", "rodada": 0, "texto": "caetano veloso", "js_ms": 58.66493392857143, "cpu_ms": 108.65319893396016, "ritmo_ms": 295.2122858592442}
+{"app": "rn", "rodada": 0, "texto": "aguas de marco", "js_ms": 67.52096692857143, "cpu_ms": 159.68041081825882, "ritmo_ms": 305.0738743373326}
+{"app": "rn", "rodada": 0, "texto": "samba da bencao", "js_ms": 65.513143, "cpu_ms": 164.10036565040366, "ritmo_ms": 290.3868357340495}
+{"app": "rn", "rodada": 0, "texto": "alvorda", "js_ms": 94.18788971428572, "cpu_ms": 250.043522975702, "ritmo_ms": 542.9966790335519}
+{"app": "rn", "rodada": 1, "texto": "construcao", "js_ms": 94.6836003, "cpu_ms": 270.5199768571167, "ritmo_ms": 453.1494140625}
+{"app": "rn", "rodada": 1, "texto": "caetano veloso", "js_ms": 58.450412500000006, "cpu_ms": 117.82494113577607, "ritmo_ms": 299.44333008357455}
+{"app": "rn", "rodada": 1, "texto": "aguas de marco", "js_ms": 69.96694478571429, "cpu_ms": 179.89704530175962, "ritmo_ms": 316.1251034055437}
+{"app": "rn", "rodada": 1, "texto": "samba da bencao", "js_ms": 65.44971286666666, "cpu_ms": 158.38043170871418, "ritmo_ms": 290.08509318033856}
+{"app": "rn", "rodada": 1, "texto": "alvorda", "js_ms": 92.26151442857143, "cpu_ms": 218.6507623201983, "ritmo_ms": 543.7604018620083}
+{"app": "blood", "rodada": 1, "texto": "construcao", "js_ms": 28.471538600000002, "cpu_ms": 100.5805572534729, "ritmo_ms": 388.8246536254883}
+{"app": "blood", "rodada": 1, "texto": "caetano veloso", "js_ms": 14.553423285714286, "cpu_ms": 39.892278984010424, "ritmo_ms": 276.2488467352731}
+{"app": "blood", "rodada": 1, "texto": "aguas de marco", "js_ms": 19.150087857142857, "cpu_ms": 93.26439517723685, "ritmo_ms": 291.11928599221363}
+{"app": "blood", "rodada": 1, "texto": "samba da bencao", "js_ms": 18.77910766666667, "cpu_ms": 93.218488187529, "ritmo_ms": 279.46422894795734}
+{"app": "blood", "rodada": 1, "texto": "alvorda", "js_ms": 29.661296857142855, "cpu_ms": 155.23577306397246, "ritmo_ms": 515.8374990735736}
+{"app": "blood", "rodada": 2, "texto": "construcao", "js_ms": 30.038493499999998, "cpu_ms": 115.70878749775889, "ritmo_ms": 402.28686332702637}
+{"app": "blood", "rodada": 2, "texto": "caetano veloso", "js_ms": 14.457670142857143, "cpu_ms": 32.568279040342425, "ritmo_ms": 474.8673268726894}
+{"app": "blood", "rodada": 2, "texto": "aguas de marco", "js_ms": 18.690495, "cpu_ms": 89.41598353790638, "ritmo_ms": 283.1559862409319}
+{"app": "blood", "rodada": 2, "texto": "samba da bencao", "js_ms": 19.35459513333333, "cpu_ms": 75.69608619981513, "ritmo_ms": 269.62558428446454}
+{"app": "blood", "rodada": 2, "texto": "alvorda", "js_ms": 27.49775857142857, "cpu_ms": 96.03068792460809, "ritmo_ms": 516.1965233939035}
+{"app": "rn", "rodada": 2, "texto": "construcao", "js_ms": 81.8052366, "cpu_ms": 232.97563526933806, "ritmo_ms": 442.8947687149048}
+{"app": "rn", "rodada": 2, "texto": "caetano veloso", "js_ms": 58.05731292857143, "cpu_ms": 117.14777050118309, "ritmo_ms": 297.26455892835344}
+{"app": "rn", "rodada": 2, "texto": "aguas de marco", "js_ms": 71.56667707142857, "cpu_ms": 171.34856087978477, "ritmo_ms": 317.5168207713536}
+{"app": "rn", "rodada": 2, "texto": "samba da bencao", "js_ms": 67.66978966666666, "cpu_ms": 164.08584143846318, "ritmo_ms": 301.37691497802734}
+{"app": "rn", "rodada": 2, "texto": "alvorda", "js_ms": 92.280153, "cpu_ms": 222.1888053797148, "ritmo_ms": 549.1197449820382}
+{"app": "rn", "rodada": 3, "texto": "construcao", "js_ms": 95.1103554, "cpu_ms": 270.65518466581636, "ritmo_ms": 454.8898935317993}
+{"app": "rn", "rodada": 3, "texto": "caetano veloso", "js_ms": 58.116721285714284, "cpu_ms": 117.10619919496963, "ritmo_ms": 298.5520533152989}
+{"app": "rn", "rodada": 3, "texto": "aguas de marco", "js_ms": 69.51576385714286, "cpu_ms": 171.46153751068113, "ritmo_ms": 319.61284364972795}
+{"app": "rn", "rodada": 3, "texto": "samba da bencao", "js_ms": 67.34242513333334, "cpu_ms": 167.90095208986938, "ritmo_ms": 293.6712582906087}
+{"app": "rn", "rodada": 3, "texto": "alvorda", "js_ms": 96.76285714285714, "cpu_ms": 236.93218473940814, "ritmo_ms": 573.2663699558804}
+{"app": "blood", "rodada": 3, "texto": "construcao", "js_ms": 30.5058139, "cpu_ms": 108.77892347398362, "ritmo_ms": 442.5532102584839}
+{"app": "blood", "rodada": 3, "texto": "caetano veloso", "js_ms": 12.819247, "cpu_ms": 34.68511908057136, "ritmo_ms": 269.2662307194301}
+{"app": "blood", "rodada": 3, "texto": "aguas de marco", "js_ms": 18.690357428571428, "cpu_ms": 77.61817648647246, "ritmo_ms": 291.7908089501517}
+{"app": "blood", "rodada": 3, "texto": "samba da bencao", "js_ms": 17.861851533333333, "cpu_ms": 70.10195754882383, "ritmo_ms": 275.7107575734456}
+{"app": "blood", "rodada": 3, "texto": "alvorda", "js_ms": 29.972240285714285, "cpu_ms": 122.20543397404202, "ritmo_ms": 528.2278401511056}

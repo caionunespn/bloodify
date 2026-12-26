@@ -1,0 +1,40 @@
+{"app": "blood", "rodada": 0, "tipo": "abrir", "ms": 1113.6}
+{"app": "blood", "rodada": 0, "tipo": "letra", "texto": "construcao", "letras": 10, "ritmo": 268, "ms": [148.2, 82.8, 66.2, 49.1, 47.3, 49.2, 13.4, 15.6, null, null]}
+{"app": "rn", "rodada": 0, "tipo": "abrir", "ms": 963.7}
+{"app": "rn", "rodada": 0, "tipo": "letra", "texto": "construcao", "letras": 10, "ritmo": 267, "ms": [301.1, 233.4, 219.8, 250.2, 202.0, 234.2, 65.9, 48.6, null, null]}
+{"app": "rn", "rodada": 1, "tipo": "abrir", "ms": 945.8}
+{"app": "rn", "rodada": 1, "tipo": "letra", "texto": "caetano veloso", "letras": 13, "ritmo": 269, "ms": [301.6, 198.9, 284.2, 97.8, 48.3, 47.3, 47.8, 81.2, 116.6, null, null, null, null]}
+{"app": "blood", "rodada": 1, "tipo": "abrir", "ms": 1063.6}
+{"app": "blood", "rodada": 1, "tipo": "letra", "texto": "caetano veloso", "letras": 13, "ritmo": 266, "ms": [147.2, 85.9, 48.3, 30.0, 14.2, 15.0, 15.2, 47.5, 30.1, null, null, null, null]}
+{"app": "blood", "rodada": 2, "tipo": "abrir", "ms": 1079.8}
+{"app": "blood", "rodada": 2, "tipo": "letra", "texto": "aguas de marco", "letras": 12, "ritmo": 268, "ms": [149.8, 101.4, 49.2, 30.4, 31.3, 32.8, 47.8, 50.4, 15.7, 14.4, null, 16.7]}
+{"app": "rn", "rodada": 2, "tipo": "abrir", "ms": 913.6}
+{"app": "rn", "rodada": 2, "tipo": "letra", "texto": "aguas de marco", "letras": 12, "ritmo": 267, "ms": [265.7, 301.1, 148.8, 99.9, 116.0, 113.3, 199.3, 146.4, 86.7, 47.6, null, 47.1]}
+{"app": "rn", "rodada": 3, "tipo": "abrir", "ms": 913.0}
+{"app": "rn", "rodada": 3, "tipo": "letra", "texto": "samba da bencao", "letras": 13, "ritmo": 282, "ms": [318.0, 182.6, 187.1, 84.6, 82.7, 164.5, 218.8, 132.0, 132.5, 48.0, null, 49.3, null]}
+{"app": "blood", "rodada": 3, "tipo": "abrir", "ms": 1097.2}
+{"app": "blood", "rodada": 3, "tipo": "letra", "texto": "samba da bencao", "letras": 13, "ritmo": 267, "ms": [149.7, 84.7, 46.8, 31.4, 34.2, 48.2, 48.4, 49.6, 50.4, 15.3, null, 15.4, null]}
+{"app": "blood", "rodada": 4, "tipo": "abrir", "ms": 1095.9}
+{"app": "blood", "rodada": 4, "tipo": "letra", "texto": "alvorda", "letras": 7, "ritmo": 266, "ms": [151.5, 80.8, 47.6, 47.4, 50.8, 14.3, 15.2]}
+{"app": "rn", "rodada": 4, "tipo": "abrir", "ms": 945.5}
+{"app": "rn", "rodada": 4, "tipo": "letra", "texto": "alvorda", "letras": 7, "ritmo": 283, "ms": [267.8, 285.0, 249.1, 235.5, 167.2, 66.7, 48.3]}
+{"app": "rn", "rodada": 5, "tipo": "abrir", "ms": 914.3}
+{"app": "rn", "rodada": 5, "tipo": "letra", "texto": "construcao", "letras": 10, "ritmo": 283, "ms": [284.2, 234.3, 200.9, 250.8, 201.8, 268.1, 48.8, 49.1, null, null]}
+{"app": "blood", "rodada": 5, "tipo": "abrir", "ms": 1064.3}
+{"app": "blood", "rodada": 5, "tipo": "letra", "texto": "construcao", "letras": 10, "ritmo": 267, "ms": [133.1, 83.0, 64.2, 48.3, 48.6, 49.1, 13.8, 14.0, null, null]}
+{"app": "blood", "rodada": 6, "tipo": "abrir", "ms": 1060.7}
+{"app": "blood", "rodada": 6, "tipo": "letra", "texto": "caetano veloso", "letras": 13, "ritmo": 266, "ms": [151.4, 84.0, 66.7, 31.6, 13.2, 13.9, 15.7, 32.3, 31.9, null, null, null, null]}
+{"app": "rn", "rodada": 6, "tipo": "abrir", "ms": 913.5}
+{"app": "rn", "rodada": 6, "tipo": "letra", "texto": "caetano veloso", "letras": 13, "ritmo": 268, "ms": [284.0, 284.3, 249.2, 98.9, 49.2, 48.7, 49.4, 81.3, 117.4, null, null, null, null]}
+{"app": "rn", "rodada": 7, "tipo": "abrir", "ms": 945.8}
+{"app": "rn", "rodada": 7, "tipo": "letra", "texto": "aguas de marco", "letras": 12, "ritmo": 268, "ms": [250.4, 319.5, 150.2, 99.7, 113.7, 113.5, 183.6, 147.9, 86.9, 49.9, null, 47.9]}
+{"app": "blood", "rodada": 7, "tipo": "abrir", "ms": 1063.5}
+{"app": "blood", "rodada": 7, "tipo": "letra", "texto": "aguas de marco", "letras": 12, "ritmo": 267, "ms": [147.3, 100.7, 47.5, 31.4, 31.0, 31.3, 47.9, 49.0, 15.7, 13.7, null, 16.8]}
+{"app": "blood", "rodada": 8, "tipo": "abrir", "ms": 1080.1}
+{"app": "blood", "rodada": 8, "tipo": "letra", "texto": "samba da bencao", "letras": 13, "ritmo": 276, "ms": [147.3, 85.6, 48.1, 29.9, 32.7, 49.1, 63.4, 48.3, 50.7, 15.3, null, 12.5, null]}
+{"app": "rn", "rodada": 8, "tipo": "abrir", "ms": 914.4}
+{"app": "rn", "rodada": 8, "tipo": "letra", "texto": "samba da bencao", "letras": 13, "ritmo": 267, "ms": [317.4, 184.5, 185.6, 82.9, 81.4, 164.9, 216.1, 130.2, 133.9, 47.3, null, 47.6, null]}
+{"app": "rn", "rodada": 9, "tipo": "abrir", "ms": 928.5}
+{"app": "rn", "rodada": 9, "tipo": "letra", "texto": "alvorda", "letras": 7, "ritmo": 292, "ms": [250.4, 284.3, 269.9, 216.3, 185.1, 65.6, 65.5]}
+{"app": "blood", "rodada": 9, "tipo": "abrir", "ms": 1030.5}
+{"app": "blood", "rodada": 9, "tipo": "letra", "texto": "alvorda", "letras": 7, "ritmo": 275, "ms": [131.1, 83.3, 83.4, 85.2, 49.8, 15.4, 15.1]}

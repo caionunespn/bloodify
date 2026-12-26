@@ -1,0 +1,166 @@
+namespace app
+
+// Above every id of Apple, so that the two never meet
+const LIBRARY_IDS: u64 = 100000000000
+
+// Small letters without accents, and one space for everything else: "São João!" becomes "sao joao"
+pub fn fold(text: str) -> str {
+    let out = std.bytes.Bytes.new()
+    let gap = false
+    let i: u64 = 0
+    while i < text.len() {
+        let b = text.byte(i)
+        let letter: u8 = 0
+        if b >= 'A' && b <= 'Z' {
+            letter = b + 32
+        } else if (b >= 'a' && b <= 'z') || (b >= '0' && b <= '9') {
+            letter = b
+        } else if b == 0xC3 && i + 1 < text.len() {
+            i += 1
+            letter = plain_letter(text.byte(i) | 0x20)
+        }
+        if letter == 0 {
+            gap = true
+        } else {
+            if gap && out.len() > 0 { out.push_byte(' ') }
+            gap = false
+            out.push_byte(letter)
+        }
+        i += 1
+    }
+    out.into_str_lossy()
+}
+
+// The second byte of an accented letter in UTF-8, of the small one
+priv fn plain_letter(b: u8) -> u8 {
+    if b >= 0xA0 && b <= 0xA5 { 'a' }
+    else if b == 0xA7 { 'c' }
+    else if b >= 0xA8 && b <= 0xAB { 'e' }
+    else if b >= 0xAC && b <= 0xAF { 'i' }
+    else if b == 0xB1 { 'n' }
+    else if b >= 0xB2 && b <= 0xB6 { 'o' }
+    else if b >= 0xB9 && b <= 0xBC { 'u' }
+    else { 0 }
+}
+
+pub fn Track.set_key(mut t: Track) {
+    t.key = fold("${t.title} ${t.artist} ${t.album}")
+    t.key_title = fold(t.title).len()
+}
+
+// One song per line, as tools/library.py writes them. Featured songs are left out
+pub fn add_library(mut tracks: Vec<Track>, text: str) {
+    let first = tracks.len()
+    let lines = text.split("\n")
+    tracks.reserve(lines.len())
+    for line in lines {
+        let f = line.split("\t")
+        if f.len() < 6 { continue }
+        let name = fold("${f[0]} ${f[1]}")
+        let id = LIBRARY_IDS + name_hash(name)
+        let known = false
+        for i in 0..first {
+            if tracks[i].id == id || is_song(tracks[i], name) { known = true }
+        }
+        if known { continue }
+        let genre = number(f[4]) % GENRES.len()
+        let c = id % ACCENTS.len()
+        let t = Track {
+            id
+            title: f[0].clone()
+            artist: f[1].clone()
+            album: f[2].clone()
+            genre: GENRES[genre].clone()
+            year: number(f[3])
+            duration: number(f[5])
+            accent: ACCENTS[c]
+            deep: DEEPS[c]
+            glow: GLOWS[c]
+        }
+        t.set_key()
+        tracks.push(move t)
+    }
+}
+
+priv fn number(text: str) -> u64 { text.parse_u64() catch { _ => 0 } }
+
+// FNV-1a: the same song has the same id in every version of the library
+priv fn name_hash(name: str) -> u64 {
+    let h: u64 = 2166136261
+    for i in 0..name.len() {
+        h = ((h ^ name.byte(i).to_u64()) * 16777619) & 0xFFFF_FFFF
+    }
+    h
+}
+
+// name is the folded title and artist
+pub fn is_song(t: Track, name: str) -> bool {
+    t.key.starts_with(name) && (t.key.len() == name.len() || t.key.byte(name.len()) == ' ')
+}
+
+// Every word must be in the song. A word counts 3 where a word of the song starts with it,
+// 2 inside of one, and 1 with one letter wrong, missing, too many or two swapped.
+// Twice that, and one more in the title
+pub fn search_catalog(tracks: Vec<Track>, query: str, genre_idx: u64) -> Vec<u64> {
+    let out: Vec<u64> = []
+    let folded = fold(query)
+    let words: Vec<str> = if folded.is_empty() { [] } else { folded.split(" ") }
+    let any_genre = genre_idx == 0 || genre_idx >= GENRES.len()
+    let levels: Vec<Vec<u64>> = []
+    for _ in 0..words.len() * 7 + 1 { levels.push([]) }
+    for i in 0..tracks.len() {
+        if !any_genre && tracks[i].genre != GENRES[genre_idx] { continue }
+        let score = song_score(tracks[i], words)
+        if score > 0 || words.is_empty() { levels[score].push(i) }
+    }
+    let level = levels.len()
+    while level > 0 {
+        level -= 1
+        for i in levels[level] { out.push(i) }
+    }
+    out
+}
+
+priv fn song_score(t: Track, words: Vec<str>) -> u64 {
+    let total: u64 = 0
+    for w in words {
+        let score = word_score(t.key, t.key_title, w)
+        if score == 0 { return 0 }
+        total += score
+    }
+    total
+}
+
+priv fn word_score(key: str, title: u64, w: str) -> u64 {
+    let inside: u64 = 0
+    let typo: u64 = 0
+    let start: u64 = 0
+    for i in 0..key.len() {
+        if i > 0 && key.byte(i - 1) == ' ' { start = i }
+        if key.byte(i) != w.byte(0) { continue }
+        let named: u64 = if i < title { 1 } else { 0 }
+        if key.matches_at(i, w) {
+            if i == start { return 6 + named }
+            if inside == 0 { inside = 4 + named }
+        } else if i == start && w.len() > 3 && typo == 0 && one_off(key, i, w) {
+            typo = 2 + named
+        }
+    }
+    if inside > 0 { inside } else { typo }
+}
+
+priv fn one_off(key: str, at: u64, w: str) -> bool {
+    let n: u64 = 0
+    while n < w.len() && at + n < key.len() && key.byte(at + n) == w.byte(n) { n += 1 }
+    rest_is(key, at + n + 1, w, n + 1) || rest_is(key, at + n, w, n + 1) || rest_is(key, at + n + 1, w, n)
+        || (n + 1 < w.len() && at + n + 1 < key.len() && key.byte(at + n) == w.byte(n + 1) && key.byte(at + n + 1) == w.byte(n) && rest_is(key, at + n + 2, w, n + 2))
+}
+
+priv fn rest_is(key: str, at: u64, w: str, from: u64) -> bool {
+    if from >= w.len() { return true }
+    if at + w.len() - from > key.len() { return false }
+    for i in from..w.len() {
+        if key.byte(at + i - from) != w.byte(i) { return false }
+    }
+    true
+}

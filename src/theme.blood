@@ -1,0 +1,139 @@
+namespace app
+
+// Official Blood Native color system (Tour & Pint) + subtle album tinting
+pub const PAPER: native.Color = native.rgb(0x000000)
+pub const CARD_DARK: native.Color = native.rgb(0x110C0E)
+pub const BLOOD: native.Color = native.rgb(0xE8233F)
+pub const BLOOD_BRIGHT: native.Color = native.rgb(0xFF5345)
+pub const BLOOD_DEEP: native.Color = native.rgb(0x7A0C1E)
+pub const INK: native.Color = native.rgb(0xFBE9EB)
+pub const SOFT: native.Color = native.rgb(0xA8979A)
+pub const DIM: native.Color = native.rgb(0x6E5E62)
+pub const LINE: native.Color = native.rgb(0x33262A)
+pub const VINYL_DARK: native.Color = native.rgb(0x0C0A0C)
+
+@derive(Copy)
+pub struct Palette {
+    pub anton: native.Font
+    pub blood: native.Color
+    pub deep: native.Color
+    pub album: native.Color
+    pub glow: native.Color
+    pub paper: native.Color
+    pub card: native.Color
+    pub bg_top: native.Color
+    pub bg_bottom: native.Color
+    pub glass: native.Color
+    pub glass_hi: native.Color
+    pub glass_rim: native.Color
+    pub glass_strong: native.Color
+    pub ink: native.Color
+    pub soft: native.Color
+    pub dim: native.Color
+    pub line: native.Color
+    pub track_line: native.Color
+}
+
+pub fn Palette.from_track(mut v: native.View<Msg>, t: Track, prev: Track, blend: f32) -> Palette {
+    let anton = v.font("Anton")
+    let album = native.rgb(prev.accent).mix(native.rgb(t.accent), blend)
+    let album_deep = native.rgb(prev.deep).mix(native.rgb(t.deep), blend)
+    let glow = BLOOD_BRIGHT.mix(album, 0.35)
+    let bg_top = BLOOD_DEEP.mix(album_deep, 0.45).mix(PAPER, 0.62)
+    Palette {
+        anton
+        blood: BLOOD
+        deep: BLOOD_DEEP
+        album
+        glow
+        paper: PAPER
+        card: CARD_DARK
+        bg_top
+        bg_bottom: PAPER
+        glass: native.rgb(0x1A1114).fade(0.76)
+        glass_hi: native.rgb(0x2A1A1F).fade(0.80)
+        glass_rim: INK.fade(0.14)
+        glass_strong: native.rgb(0x120B0D).fade(0.96)
+        ink: INK
+        soft: SOFT
+        dim: DIM
+        line: LINE
+        track_line: LINE
+    }
+}
+
+pub fn glass_card(p: Palette, radius: f32) -> native.Style {
+    native.Style {
+        radius
+        background: p.glass_hi
+        gradient_to: p.glass
+        gradient_angle: 155.0
+        border_width: 1.0
+        border_color: p.glass_rim
+    }
+}
+
+pub fn glass_pill(p: Palette, active: bool) -> native.Style {
+    if active {
+        native.Style {
+            radius: 999.0
+            background: p.blood
+            gradient_to: p.deep
+            gradient_angle: 135.0
+            border_width: 1.0
+            border_color: BLOOD_BRIGHT.fade(0.55)
+        }
+    } else {
+        native.Style {
+            radius: 999.0
+            background: native.rgb(0x181013).fade(0.88)
+            border_width: 1.0
+            border_color: p.line
+        }
+    }
+}
+
+pub fn wave_sin(turns: f32) -> f32 {
+    let w = turns - (turns.to_i64()).to_f32()
+    let x = if w < 0.0 { w + 1.0 } else { w }
+    let u = x * 2.0 - 1.0
+    let a = if u < 0.0 { -u } else { u }
+    let y = 4.0 * u * (1.0 - a)
+    0.775 * y + 0.225 * y * (if y < 0.0 { -y } else { y })
+}
+
+pub fn fmt_time(secs: u64) -> str {
+    let m = secs / 60
+    let s = secs % 60
+    if s < 10 { "$m:0$s" } else { "$m:$s" }
+}
+
+pub fn fmt_index(n: u64) -> str {
+    if n < 10 { "0$n." } else { "$n." }
+}
+
+pub fn clamp_f32(val: f32, lo: f32, hi: f32) -> f32 {
+    if val < lo { lo } else if val > hi { hi } else { val }
+}
+
+pub fn tr(pt: bool, en: str, pt_br: str) -> str {
+    if pt { pt_br.clone() } else { en.clone() }
+}
+
+pub fn genre_label(pt: bool, idx: u64) -> str {
+    if idx == 0 {
+        tr(pt, "All", "Tudo")
+    } else if idx == 1 {
+        "MPB"
+    } else if idx == 2 {
+        "Samba"
+    } else if idx == 3 {
+        tr(pt, "BR Rap", "Rap BR")
+    } else if idx == 4 {
+        "Soul"
+    } else if idx == 5 {
+        tr(pt, "BR Rock", "Rock BR")
+    } else {
+        "Afro/Indie"
+    }
+}

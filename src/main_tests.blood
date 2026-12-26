@@ -1,0 +1,79 @@
+namespace app
+
+test "search finds featured brazilian tracks" {
+    let tracks = first_tracks()
+    let hits = search_catalog(tracks, "tim maia", 0)
+    assert(!hits.is_empty())
+    assert(tracks[hits[0]].artist == "Tim Maia")
+    assert(tracks.len() == FEATURED_COUNT)
+}
+
+test "songs from apple become tracks, each one once" {
+    let body = r#"{"resultCount":3,"results":[{"trackId":1578773882,"trackName":"Noite do Sertão","artistName":"Marcos Zam","collectionName":"Viola e Sertão","kind":"song","releaseDate":"2021-07-28T12:00:00Z","trackTimeMillis":158972,"artworkUrl100":"https://a.b/100x100bb.jpg","previewUrl":"https://a.b/p.m4a"},{"trackId":5,"trackName":"Noite do Sertão","artistName":"Marcos Zam","previewUrl":"https://a.b/q.m4a"},{"trackId":6,"trackName":"Sem prévia","artistName":"X"}]}"#
+    let reply = std.json.decode<ItunesResponse>(body) catch { _ => ItunesResponse {} }
+    let tracks = first_tracks()
+    let hits: Vec<u64> = []
+    add_songs(mut tracks, mut hits, reply.results)
+    assert(hits.len() == 1)
+    assert(tracks[hits[0]].title == "Noite do Sertão")
+    assert(tracks[hits[0]].year == 2021)
+    assert(tracks[hits[0]].cover == "https://a.b/600x600bb.jpg")
+    // The same answer again adds nothing to the tracks
+    let again: Vec<u64> = []
+    add_songs(mut tracks, mut again, reply.results)
+    assert(tracks.len() == FEATURED_COUNT + 1)
+}
+
+test "parses synced lrc and tracks active line" {
+    let sample = "[00:13.16] Nem sei por que você se foi\n[00:16.11] Quantas saudades eu senti\n[00:20.08] E de tristezas vou viver\n"
+    let lines = parse_lrc(sample)
+    assert(lines.len() == 3)
+    assert(active_lyric_index(lines, 10.0) == -1)
+    assert(active_lyric_index(lines, 14.0) == 0)
+    assert(active_lyric_index(lines, 17.0) == 1)
+    assert(active_lyric_text(lines, 21.0) == "E de tristezas vou viver")
+}
+
+test "a liked song from the search is back after a restart" {
+    let t = native.Test.open<State, Msg>(State {}, draw, on)
+    t.reply("load_likes", 200, "[1,777777]")
+    t.reply("load_saved", 200, "[{\"id\":777777,\"title\":\"Noite do Sertão\",\"artist\":\"Marcos Zam\"}]")
+    assert(t.app.state.tracks.len() == FEATURED_COUNT + 1)
+    assert(t.app.state.is_liked(777777))
+}
+
+const SOME_SONGS: str = "Construção\tChico Buarque\tConstrução\t1971\t1\t384\nCotidiano\tChico Buarque\tConstrução\t1971\t1\t169\nGostava tanto de você\tTim Maia\tTim Maia\t1973\t4\t256\nAlvorada\tCartola\tCartola\t1974\t2\t161\nO homem\tAntônio Carlos Jobim\tSinfonia da Alvorada\t1961\t1\t200"
+
+test "the library adds its songs once and leaves out the featured ones" {
+    let tracks = first_tracks()
+    add_library(mut tracks, SOME_SONGS)
+    assert(tracks.len() == FEATURED_COUNT + 3)
+    let hits = search_catalog(tracks, "cotidiano chico", 0)
+    assert(tracks[hits[0]].title == "Cotidiano")
+    assert(tracks[hits[0]].genre == "MPB")
+    assert(tracks[hits[0]].year == 1971)
+}
+
+test "search forgives accents and one wrong letter" {
+    assert(fold("São João, Não!") == "sao joao nao")
+    let tracks = first_tracks()
+    add_library(mut tracks, SOME_SONGS)
+    let right = search_catalog(tracks, "alvorada", 0)
+    assert(tracks[right[0]].title == "Alvorada")
+    for wrong in ["alvorda", "alvoraada", "alvprada", "alvroada", "ALVORADA"] {
+        let hits = search_catalog(tracks, wrong, 0)
+        assert(hits.len() == right.len())
+        assert(hits[0] == right[0])
+    }
+    assert(search_catalog(tracks, "xyzw", 0).is_empty())
+}
+
+test "a song of the library takes its sound from apple" {
+    let tracks = first_tracks()
+    add_library(mut tracks, SOME_SONGS)
+    let hits = search_catalog(tracks, "alvorada", 0)
+    let before = tracks.len()
+    add_songs(mut tracks, mut hits, [ItunesSong { trackId: 9, trackName: "Alvorada", artistName: "Cartola", previewUrl: "https://a.b/p.m4a" }])
+    assert(tracks.len() == before)
+    assert(tracks[hits[0]].preview == "https://a.b/p.m4a")
+}

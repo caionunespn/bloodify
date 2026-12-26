@@ -1,0 +1,26 @@
+node_modules/
+.expo/
+dist/
+dist-web/
+Logs/
+
+# gerados pelo Blood
+.blood/
+.blood-native/
+workspace.blood
+
+# a pasta android fica: o widget foi escrito nela à mão
+/ios
+
+# chaves
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+.env*.local
+
+# material do post, com vídeo bruto
+/post/
+
+__pycache__/

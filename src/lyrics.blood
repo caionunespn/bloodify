@@ -1,0 +1,175 @@
+namespace app
+
+@derive(Eq, std.Json)
+pub struct LyricLine {
+    pub time: f32 = 0.0
+    pub text: str = ""
+}
+
+@derive(std.Json)
+pub struct LrcApiItem {
+    pub trackName: str = ""
+    pub artistName: str = ""
+    pub syncedLyrics: str = ""
+    pub plainLyrics: str = ""
+}
+
+pub fn lrclib_search_url(track: Track) -> str {
+    let q = "${track.title} ${primary_artist(track.artist)}"
+    "https://lrclib.net/api/search?q=${url_encode(q)}"
+}
+
+priv fn primary_artist(artist: str) -> str {
+    let out = std.bytes.Bytes.new()
+    for i in 0..artist.len() {
+        let c = artist.byte(i)
+        if c == '&' || c == ',' || c == '(' { break }
+        out.push_byte(c)
+    }
+    let s = out.into_str_lossy().trim().clone()
+    if s.is_empty() { artist.clone() } else { s }
+}
+
+pub fn parse_lrclib_response(body: str, duration: u64) -> Vec<LyricLine> {
+    let items = std.json.decode<Vec<LrcApiItem>>(body) catch { _ => return [] }
+    for i in 0..items.len() {
+        let synced = items[i].syncedLyrics
+        if !synced.is_empty() {
+            let parsed = parse_lrc(synced)
+            if !parsed.is_empty() { return move parsed }
+        }
+    }
+    for i in 0..items.len() {
+        let plain = items[i].plainLyrics
+        if !plain.is_empty() {
+            let parsed = parse_plain_lyrics(plain, duration)
+            if !parsed.is_empty() { return move parsed }
+        }
+    }
+    []
+}
+
+pub fn parse_lrc(raw: str) -> Vec<LyricLine> {
+    let lines: Vec<LyricLine> = []
+    let n = raw.len()
+    let i: u64 = 0
+    while i < n {
+        let start = i
+        while i < n && raw.byte(i) != '\n' { i += 1 }
+        let end = if i > start && raw.byte(i - 1) == '\r' { i - 1 } else { i }
+        if i < n { i += 1 }
+        if end > start {
+            parse_lrc_row(raw, start, end, mut lines)
+        }
+    }
+    lines
+}
+
+priv fn parse_lrc_row(raw: str, start: u64, end: u64, mut out: Vec<LyricLine>) {
+    // Expect [mm:ss.xx] text
+    if end - start < 8 || raw.byte(start) != '[' { return }
+    let close = start + 1
+    while close < end && raw.byte(close) != ']' { close += 1 }
+    if close >= end { return }
+
+    let secs = parse_timestamp(raw, start + 1, close)
+    if secs < 0.0 { return }
+
+    let tstart = close + 1
+    while tstart < end && (raw.byte(tstart) == ' ' || raw.byte(tstart) == '\t') { tstart += 1 }
+    let tend = end
+    while tend > tstart && (raw.byte(tend - 1) == ' ' || raw.byte(tend - 1) == '\t') { tend -= 1 }
+
+    let buf = std.bytes.Bytes.new()
+    for k in tstart..tend { buf.push_byte(raw.byte(k)) }
+    let text = buf.into_str_lossy()
+    if !text.is_empty() {
+        out.push(LyricLine { time: secs, text: move text })
+    }
+}
+
+priv fn parse_timestamp(raw: str, from: u64, to: u64) -> f32 {
+    let colon = from
+    while colon < to && raw.byte(colon) != ':' { colon += 1 }
+    if colon >= to || colon == from { return -1.0 }
+
+    let mins = parse_uint(raw, from, colon)
+    if mins < 0 { return -1.0 }
+
+    let dot = colon + 1
+    while dot < to && raw.byte(dot) != '.' { dot += 1 }
+
+    let secs = parse_uint(raw, colon + 1, dot)
+    if secs < 0 { return -1.0 }
+
+    let frac: f32 = 0.0
+    if dot + 1 < to {
+        let flen = to - (dot + 1)
+        let fval = parse_uint(raw, dot + 1, to)
+        if fval >= 0 {
+            if flen == 1 {
+                frac = fval.to_f32() / 10.0
+            } else if flen == 2 {
+                frac = fval.to_f32() / 100.0
+            } else {
+                frac = fval.to_f32() / 1000.0
+            }
+        }
+    }
+    (mins * 60 + secs).to_f32() + frac
+}
+
+priv fn parse_uint(raw: str, from: u64, to: u64) -> i64 {
+    if from >= to { return -1 }
+    let acc: i64 = 0
+    for k in from..to {
+        let c = raw.byte(k)
+        if c < '0' || c > '9' { return -1 }
+        acc = acc * 10 + (c - '0').to_i64()
+    }
+    acc
+}
+
+priv fn parse_plain_lyrics(raw: str, duration: u64) -> Vec<LyricLine> {
+    let texts: Vec<str> = []
+    let n = raw.len()
+    let i: u64 = 0
+    while i < n {
+        let start = i
+        while i < n && raw.byte(i) != '\n' { i += 1 }
+        let end = if i > start && raw.byte(i - 1) == '\r' { i - 1 } else { i }
+        if i < n { i += 1 }
+        let buf = std.bytes.Bytes.new()
+        for k in start..end { buf.push_byte(raw.byte(k)) }
+        let s = buf.into_str_lossy().trim().clone()
+        if !s.is_empty() { texts.push(move s) }
+    }
+    let out: Vec<LyricLine> = []
+    if texts.is_empty() { return out }
+    let span = if duration > 24 { (duration - 16).to_f32() } else { 140.0 }
+    let step = span / texts.len().to_f32()
+    for idx in 0..texts.len() {
+        out.push(LyricLine { time: 8.0 + idx.to_f32() * step, text: texts[idx].clone() })
+    }
+    out
+}
+
+pub fn active_lyric_index(lines: Vec<LyricLine>, pos: f32) -> i64 {
+    if lines.is_empty() { return -1 }
+    let active: i64 = -1
+    for i in 0..lines.len() {
+        if lines[i].time <= pos + 0.28 {
+            active = i.to_i64()
+        } else {
+            break
+        }
+    }
+    active
+}
+
+pub fn active_lyric_text(lines: Vec<LyricLine>, pos: f32) -> str {
+    let idx = active_lyric_index(lines, pos)
+    if idx < 0 { return "" }
+    let u = idx.to_u64()
+    if u < lines.len() { lines[u].text.clone() } else { "" }
+}

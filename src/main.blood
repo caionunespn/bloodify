@@ -1,0 +1,950 @@
+namespace app
+
+@derive(Eq, std.Json)
+pub struct EngineInfo {
+    pub engine: str = "native"
+    pub steps: u64 = 0
+    pub commits: u64 = 0
+}
+
+@derive(std.Json)
+pub struct AudioProg {
+    pub time: f32 = 0.0
+    pub duration: f32 = 30.0
+    pub playing: bool = false
+    pub finished: bool = false
+}
+
+@derive(std.Json)
+pub struct State {
+    pub ready: bool = false
+    pub fonts_loaded: bool = false
+    pub lang_pt: bool = false
+    pub tab: u64 = 0
+    pub home_filter: u64 = 0
+    pub open_playlist: i64 = -1
+    pub active_playlist: i64 = -1
+    pub player_open: bool = false
+    pub queue_open: bool = false
+    pub deck_open: bool = false
+    // 0 = Vinyl, 1 = Cover, 2 = Lyrics, 3 = Canvas video
+    pub player_mode: u64 = 3
+    pub canvas_missing: bool = false
+    pub mini_dismissed: bool = false
+    pub mini_x: native.Hand = native.Hand {}
+    pub tracks: Vec<Track> = []
+    pub playlists: Vec<Playlist> = []
+    pub hits: Vec<u64> = []
+    // The term that was asked for, and the one that has its answer
+    pub finding: str = ""
+    pub found: str = ""
+    pub find_failed: bool = false
+    pub saved_loaded: bool = false
+    pub library_loaded: bool = false
+    // The last track that Apple has no preview of
+    pub silent_id: u64 = 0
+    pub search_limit: u64 = 40
+    pub current: u64 = 0
+    pub prev_idx: u64 = 0
+    pub theme_gen: u64 = 0
+    pub playing: bool = true
+    // 0 = normal, 1 = shuffle, 2 = loop current track
+    pub play_mode: u64 = 0
+    pub audio_on: bool = true
+    pub audio_synced: bool = false
+    pub audio_dur: f32 = 30.0
+    pub scrubbing: bool = false
+    pub show_hud: bool = false
+    pub angle: f32 = 0.0
+    pub beat: f32 = 0.0
+    pub position: f32 = 0.0
+    pub pitch: f32 = 1.0
+    pub pitch_grab: f32 = 1.0
+    pub scrub_grab: f32 = 0.0
+    pub eq_preset: u64 = 0
+    pub deck_x: native.Hand = native.Hand {}
+    pub query: str = ""
+    pub genre: u64 = 0
+    pub likes: Vec<u64> = [1, 2, 3, 4, 17, 18]
+    pub lyrics_track_id: u64 = 0
+    pub lyrics_loading: bool = false
+    pub lyrics: Vec<LyricLine> = []
+    pub lyric_offset: f32 = 12.1
+    pub engine_name: str = "native"
+    pub engine_steps: u64 = 0
+    pub stats_tick: u64 = 0
+}
+
+@derive(Eq)
+pub enum Msg {
+    Init
+    FontsReady
+    LoadedLikes(bool, str)
+    LoadedSaved(bool, str)
+    Library(bool, str)
+    Preview(u64, bool, str)
+    Find(str)
+    Found(bool, str)
+    LoadedLang(bool, str)
+    SetLang(bool)
+    EngineStats(bool, str)
+    AudioProgress(str)
+    LyricsReply(u64, bool, str)
+    WidgetAction(str)
+    OpenLink(str)
+    PinWidget
+    Tick
+    Tab(u64)
+    SetHomeFilter(u64)
+    OpenPlaylist(i64)
+    PlayFromPlaylist(u64, u64)
+    ShufflePlaylist(u64)
+    OpenPlayer(bool)
+    OpenQueue(bool)
+    OpenDeck(bool)
+    SetPlayerMode(u64)
+    SyncCanvas
+    CanvasMissing
+    DragMini(native.Drag)
+    TogglePlay
+    Next
+    Prev
+    PlayIndex(u64)
+    PlayOpen(u64)
+    ToggleLike(u64)
+    CyclePlayMode
+    ToggleAudio
+    SetAudio(bool)
+    SetHud(bool)
+    SetEq(u64)
+    SetPitch(f32)
+    DragDeck(native.Drag)
+    Scrub(native.Drag, f32)
+    DragPitch(native.Drag, f32)
+    SeekTo(f32)
+    TapLyric(f32)
+    Search(str)
+    SetGenre(u64)
+    MoreSearch
+}
+
+pub fn State.active_track(s: State) -> Track {
+    if s.tracks.is_empty() { return Track { id: 1, title: "Gostava Tanto De Você", artist: "Tim Maia", album: "Tim Maia (1973)", genre: "Soul", year: 1973, duration: 256, bpm: 96, preview_offset: 12.1 } }
+    let idx = if s.current < s.tracks.len() { s.current } else { 0 }
+    s.tracks[idx].clone()
+}
+
+pub fn State.previous_track(s: State) -> Track {
+    if s.tracks.is_empty() { return s.active_track() }
+    let idx = if s.prev_idx < s.tracks.len() { s.prev_idx } else { 0 }
+    s.tracks[idx].clone()
+}
+
+pub fn State.is_liked(s: State, id: u64) -> bool {
+    s.likes.contains(id)
+}
+
+pub fn State.uses_preview_clock(s: State) -> bool {
+    let t = s.active_track()
+    s.audio_on && !t.preview.is_empty()
+}
+
+pub fn State.playable_duration(s: State) -> f32 {
+    if s.uses_preview_clock() {
+        if s.audio_dur > 2.0 { s.audio_dur } else { 30.0 }
+    } else {
+        let d = s.active_track().duration.to_f32()
+        if d > 1.0 { d } else { 200.0 }
+    }
+}
+
+pub fn State.lyric_time(s: State) -> f32 {
+    if s.uses_preview_clock() {
+        clamp_f32(s.lyric_offset + s.position, 0.0, 9999.0)
+    } else {
+        s.position
+    }
+}
+
+priv fn State.ensure_catalog(mut s: State) {
+    if !s.tracks.is_empty() { return }
+    s.tracks = first_tracks()
+    s.playlists = curated_playlists()
+    s.hits = search_catalog(s.tracks, s.query, s.genre)
+    s.ready = true
+}
+
+priv fn sync_audio(s: State, mut cmds: native.Cmds<Msg>) {
+    let t = s.active_track()
+    if s.playing && s.audio_on && !t.preview.is_empty() {
+        let args = "[${native.quoted(t.preview)},${s.pitch},${native.quoted(t.title)},${native.quoted(t.artist)},${native.quoted(t.album)},${native.quoted(t.cover)}]"
+        cmds.call("audio", "play", args)
+        let lp = if s.play_mode == 2 { "true" } else { "false" }
+        cmds.call("audio", "setLoop", "[$lp]")
+    } else {
+        cmds.call("audio", "pause", "[]")
+    }
+}
+
+priv fn sync_widget(s: State, mut cmds: native.Cmds<Msg>) {
+    let t = s.active_track()
+    let play_str = if s.playing { "true" } else { "false" }
+    let args = "[${native.quoted(t.title)},${native.quoted(t.artist)},${native.quoted(t.album)},${native.quoted(t.cover)},$play_str]"
+    cmds.call("widget", "update", args)
+}
+
+priv fn State.next_in_context(s: State) -> u64 {
+    if s.active_playlist >= 0 && s.active_playlist.to_u64() < s.playlists.len() {
+        let items = s.playlists[s.active_playlist.to_u64()].items
+        if !items.is_empty() {
+            if s.play_mode == 1 && items.len() > 1 {
+                return items[(s.stats_tick + 3) % items.len()]
+            }
+            for i in 0..items.len() {
+                if items[i] == s.current {
+                    return items[(i + 1) % items.len()]
+                }
+            }
+            return items[0]
+        }
+    }
+    if s.current >= FEATURED_COUNT {
+        for i in 0..s.hits.len() {
+            if s.hits[i] == s.current { return s.hits[(i + 1) % s.hits.len()] }
+        }
+    }
+    if s.play_mode == 1 { (s.current + 5) % FEATURED_COUNT } else { (s.current + 1) % FEATURED_COUNT }
+}
+
+priv fn State.prev_in_context(s: State) -> u64 {
+    if s.active_playlist >= 0 && s.active_playlist.to_u64() < s.playlists.len() {
+        let items = s.playlists[s.active_playlist.to_u64()].items
+        if !items.is_empty() {
+            for i in 0..items.len() {
+                if items[i] == s.current {
+                    let prev_i = if i == 0 { items.len() - 1 } else { i - 1 }
+                    return items[prev_i]
+                }
+            }
+            return items[0]
+        }
+    }
+    if s.current >= FEATURED_COUNT {
+        for i in 0..s.hits.len() {
+            if s.hits[i] == s.current { return s.hits[(i + s.hits.len() - 1) % s.hits.len()] }
+        }
+    }
+    if s.current == 0 { FEATURED_COUNT - 1 } else { (s.current - 1) % FEATURED_COUNT }
+}
+
+priv fn sync_canvas(s: State, mut cmds: native.Cmds<Msg>) {
+    let t = s.active_track()
+    if !s.player_open || s.player_mode != 3 || t.canvas.is_empty() || s.canvas_missing { return }
+    let path = "nav/now_playing/player/canvas_vid_${t.id}"
+    cmds.view_call(path, "player.muted", "[true]")
+    cmds.view_call(path, "player.loop", "[true]")
+    cmds.view_call(path, "player.audioMixingMode", "[\"mixWithOthers\"]")
+    if s.playing {
+        cmds.view_call(path, "player.play", "[]")
+    } else {
+        cmds.view_call(path, "player.pause", "[]")
+    }
+}
+
+priv fn State.switch_to(mut s: State, next: u64, mut cmds: native.Cmds<Msg>) {
+    if s.tracks.is_empty() { return }
+    s.prev_idx = s.current
+    s.current = next % s.tracks.len()
+    s.theme_gen += 1
+    s.position = 0.0
+    s.audio_dur = 30.0
+    s.audio_synced = false
+    s.scrubbing = false
+    s.mini_dismissed = false
+    s.mini_x = native.Hand {}
+    s.playing = true
+    s.lyrics = []
+    s.lyrics_loading = true
+    s.lyrics_track_id = 0
+    let trk = s.active_track()
+    s.lyric_offset = if trk.preview_offset >= 0.0 { trk.preview_offset } else { 0.0 }
+    if s.player_mode == 3 && trk.canvas.is_empty() {
+        s.player_mode = 0
+    }
+    cmds.haptic(.Light)
+    sync_audio(s, mut cmds)
+    sync_widget(s, mut cmds)
+    sync_canvas(s, mut cmds)
+}
+
+pub fn on(mut s: State, move msg: Msg, mut cmds: native.Cmds<Msg>) {
+    s.ensure_catalog()
+    match move msg {
+        .Init => {
+            s.ensure_catalog()
+            s.lyrics_loading = true
+            sync_audio(s, mut cmds)
+            sync_widget(s, mut cmds)
+        }
+        .FontsReady => { s.fonts_loaded = true }
+        .LoadedLikes(ok, body) => {
+            if !ok { return }
+            let saved = std.json.decode<Vec<u64>>(body) catch { _ => return }
+            // 33 to 10000 were made-up tracks, which are gone
+            saved.retain { x => x <= FEATURED_COUNT || x > 10000 }
+            if !saved.is_empty() { s.likes = move saved }
+        }
+        .LoadedSaved(ok, body) => {
+            s.saved_loaded = true
+            if !ok { return }
+            let saved = std.json.decode<Vec<Track>>(body) catch { _ => return }
+            for i in 0..saved.len() {
+                if track_index(s.tracks, saved[i].id) >= 0 { continue }
+                let t = saved[i].clone()
+                t.set_key()
+                s.tracks.push(move t)
+            }
+        }
+        .Library(ok, body) => {
+            s.library_loaded = true
+            if !ok { return }
+            add_library(mut s.tracks, body)
+            s.finding = ""
+            s.found = ""
+            s.hits = search_catalog(s.tracks, s.query, s.genre)
+        }
+        .Preview(id, ok, body) => {
+            let at = track_index(s.tracks, id)
+            if at < 0 { return }
+            s.silent_id = id
+            if !ok { return }
+            let reply = std.json.decode<ItunesResponse>(body) catch { _ => return }
+            let i = at.to_u64()
+            let title = fold(s.tracks[i].title)
+            let artist = fold(s.tracks[i].artist)
+            for song in reply.results {
+                if song.previewUrl.is_empty() || !fold(song.trackName).starts_with(title) || !fold(song.artistName).contains(artist) { continue }
+                s.silent_id = 0
+                s.tracks[i].take_sound(song)
+                if s.active_track().id != id { return }
+                s.position = 0.0
+                sync_audio(s, mut cmds)
+                sync_widget(s, mut cmds)
+                return
+            }
+        }
+        .Find(term) => { s.finding = move term }
+        .Found(ok, body) => {
+            s.found = s.finding.clone()
+            s.find_failed = true
+            if !ok { return }
+            let reply = std.json.decode<ItunesResponse>(body) catch { _ => return }
+            s.find_failed = false
+            add_songs(mut s.tracks, mut s.hits, reply.results)
+        }
+        .LoadedLang(ok, body) => {
+            if !ok { return }
+            if body == "pt" { s.lang_pt = true } else if body == "en" { s.lang_pt = false }
+        }
+        .SetLang(pt) => {
+            s.lang_pt = pt
+            cmds.haptic(.Select)
+            cmds.save("bloodify_lang", if pt { "pt" } else { "en" })
+        }
+        .EngineStats(ok, body) => {
+            if !ok { return }
+            let info = std.json.decode<EngineInfo>(body) catch { _ => return }
+            s.engine_name = move info.engine
+            s.engine_steps = info.steps
+        }
+        .AudioProgress(body) => {
+            if s.scrubbing || !s.uses_preview_clock() { return }
+            let prog = std.json.decode<AudioProg>(body) catch { _ => return }
+            if prog.duration > 2.0 { s.audio_dur = prog.duration }
+            s.position = clamp_f32(prog.time, 0.0, s.playable_duration())
+            s.audio_synced = true
+            s.stats_tick += 1
+            if prog.finished {
+                if s.play_mode == 2 {
+                    s.position = 0.0
+                    cmds.call("audio", "seek", "[0]")
+                } else {
+                    let next = s.next_in_context()
+                    s.switch_to(next, mut cmds)
+                }
+            }
+        }
+        .LyricsReply(tid, ok, body) => {
+            let cur = s.active_track()
+            if tid != cur.id { return }
+            s.lyrics_track_id = tid
+            s.lyrics_loading = false
+            if ok {
+                let parsed = parse_lrclib_response(body, cur.duration)
+                if cur.preview_offset >= 0.0 {
+                    s.lyric_offset = cur.preview_offset
+                } else if !parsed.is_empty() {
+                    let first_t = parsed[0].time
+                    s.lyric_offset = if first_t > 2.0 && first_t < 24.0 { first_t - 1.2 } else { 0.0 }
+                }
+                s.lyrics = move parsed
+            } else {
+                s.lyrics = []
+            }
+        }
+        .PinWidget => {
+            cmds.haptic(.Medium)
+            sync_widget(s, mut cmds)
+            cmds.call("widget", "pin", "[]")
+        }
+        .WidgetAction(act) => {
+            if act == "toggle" {
+                s.playing = !s.playing
+                sync_audio(s, mut cmds)
+                sync_widget(s, mut cmds)
+            } else if act == "next" {
+                let next = s.next_in_context()
+                s.switch_to(next, mut cmds)
+            } else if act == "prev" {
+                let prev = s.prev_in_context()
+                s.switch_to(prev, mut cmds)
+            }
+        }
+        .OpenLink(url) => {
+            if url.contains("player") {
+                s.player_open = true
+            } else if url.contains("toggle") {
+                s.playing = !s.playing
+                sync_audio(s, mut cmds)
+                sync_widget(s, mut cmds)
+            } else if url.contains("next") {
+                let next = s.next_in_context()
+                s.switch_to(next, mut cmds)
+            } else if url.contains("prev") {
+                let prev = s.prev_in_context()
+                s.switch_to(prev, mut cmds)
+            }
+        }
+        .Tick => {
+            if s.playing {
+                let dt = 0.10
+                s.angle += dt * 42.0 * s.pitch
+                if s.angle >= 360000.0 { s.angle -= 360000.0 }
+                s.beat += dt * 2.2
+                if !s.scrubbing && !s.audio_synced {
+                    s.position += dt * s.pitch
+                    let dur = s.playable_duration()
+                    if dur > 0.0 && s.position >= dur {
+                        if s.play_mode == 2 {
+                            s.position = 0.0
+                        } else {
+                            let next = s.next_in_context()
+                            s.switch_to(next, mut cmds)
+                        }
+                    }
+                }
+            }
+            s.stats_tick += 1
+        }
+        .Tab(t) => {
+            s.tab = t
+            s.open_playlist = -1
+            cmds.haptic(.Select)
+        }
+        .SetHomeFilter(f) => {
+            s.home_filter = f
+            cmds.haptic(.Select)
+        }
+        .OpenPlaylist(idx) => {
+            s.open_playlist = idx
+            cmds.haptic(.Select)
+        }
+        .PlayFromPlaylist(pl_idx, track_idx) => {
+            s.active_playlist = pl_idx.to_i64()
+            s.switch_to(track_idx, mut cmds)
+            s.player_open = true
+            s.queue_open = false
+        }
+        .ShufflePlaylist(pl_idx) => {
+            if pl_idx < s.playlists.len() && !s.playlists[pl_idx].items.is_empty() {
+                s.active_playlist = pl_idx.to_i64()
+                s.play_mode = 1
+                let pick = s.playlists[pl_idx].items[s.stats_tick % s.playlists[pl_idx].items.len()]
+                s.switch_to(pick, mut cmds)
+                s.player_open = true
+            }
+        }
+        .OpenPlayer(open) => {
+            s.player_open = open
+            if open {
+                s.mini_dismissed = false
+                let trk = s.active_track()
+                if s.player_mode == 3 && trk.canvas.is_empty() { s.player_mode = 0 }
+                sync_canvas(s, mut cmds)
+            } else {
+                s.deck_open = false
+                s.queue_open = false
+            }
+            cmds.haptic(.Light)
+        }
+        .OpenQueue(open) => {
+            s.queue_open = open
+            cmds.haptic(.Light)
+        }
+        .OpenDeck(open) => {
+            s.deck_open = open
+            cmds.haptic(.Light)
+        }
+        .SetPlayerMode(m) => {
+            s.player_mode = m
+            cmds.haptic(.Select)
+            sync_canvas(s, mut cmds)
+        }
+        .SyncCanvas => {
+            sync_canvas(s, mut cmds)
+        }
+        .CanvasMissing => {
+            s.canvas_missing = true
+            if s.player_mode == 3 { s.player_mode = 0 }
+        }
+        .DragMini(drag) => {
+            s.mini_x = drag.across(0.0)
+            let reach = drag.x + drag.speed_x * 0.14
+            let abs_reach = if reach < 0.0 { -reach } else { reach }
+            if drag.phase is .Lift {
+                s.mini_x = native.Hand {}
+                if abs_reach > 92.0 {
+                    s.playing = false
+                    s.mini_dismissed = true
+                    cmds.haptic(.Medium)
+                    sync_audio(s, mut cmds)
+                    sync_widget(s, mut cmds)
+                }
+            } else if drag.phase is .Cancel {
+                s.mini_x = native.Hand {}
+            }
+        }
+        .TogglePlay => {
+            s.playing = !s.playing
+            s.mini_dismissed = false
+            cmds.haptic(.Medium)
+            sync_audio(s, mut cmds)
+            sync_widget(s, mut cmds)
+            sync_canvas(s, mut cmds)
+        }
+        .Next => {
+            let next = s.next_in_context()
+            s.switch_to(next, mut cmds)
+        }
+        .Prev => {
+            if s.position > 3.5 {
+                s.position = 0.0
+                cmds.haptic(.Light)
+                if s.uses_preview_clock() { cmds.call("audio", "seek", "[0]") }
+            } else {
+                let prev = s.prev_in_context()
+                s.switch_to(prev, mut cmds)
+            }
+        }
+        .PlayIndex(idx) => {
+            s.active_playlist = -1
+            s.switch_to(idx, mut cmds)
+        }
+        .PlayOpen(idx) => {
+            s.active_playlist = -1
+            s.switch_to(idx, mut cmds)
+            s.player_open = true
+        }
+        .ToggleLike(id) => {
+            if s.likes.contains(id) {
+                s.likes.retain { x => x != id }
+                cmds.haptic(.Light)
+            } else {
+                s.likes.push(id)
+                cmds.haptic(.Success)
+            }
+            cmds.save("bloodify_likes", std.json.encode(s.likes))
+            let saved: Vec<Track> = []
+            for i in 0..s.tracks.len() {
+                if !s.tracks[i].featured && s.is_liked(s.tracks[i].id) { saved.push(s.tracks[i].clone()) }
+            }
+            cmds.save("bloodify_saved", std.json.encode(saved))
+        }
+        .CyclePlayMode => {
+            // 0 (Off) -> 1 (Shuffle) -> 2 (Loop Track) -> 0 (Off)
+            s.play_mode = (s.play_mode + 1) % 3
+            cmds.haptic(.Select)
+            let lp = if s.play_mode == 2 { "true" } else { "false" }
+            cmds.call("audio", "setLoop", "[$lp]")
+        }
+        .ToggleAudio => {
+            s.audio_on = !s.audio_on
+            s.audio_synced = false
+            s.position = clamp_f32(s.position, 0.0, s.playable_duration())
+            cmds.haptic(.Select)
+            sync_audio(s, mut cmds)
+        }
+        .SetAudio(on) => {
+            s.audio_on = on
+            s.audio_synced = false
+            s.position = clamp_f32(s.position, 0.0, s.playable_duration())
+            cmds.haptic(.Select)
+            sync_audio(s, mut cmds)
+        }
+        .SetHud(on) => {
+            s.show_hud = on
+            cmds.haptic(.Select)
+        }
+        .SetEq(preset) => {
+            s.eq_preset = preset
+            cmds.haptic(.Select)
+        }
+        .SetPitch(val) => {
+            s.pitch = clamp_f32(val, 0.75, 1.50)
+            cmds.haptic(.Select)
+            if s.uses_preview_clock() { cmds.call("audio", "rate", "[${s.pitch}]") }
+        }
+        .DragDeck(drag) => {
+            s.deck_x = drag.across(0.0)
+            let reach = drag.x + drag.speed_x * 0.14
+            if drag.phase is .Lift {
+                s.deck_x = native.Hand {}
+                if reach < -FLICK_DIST {
+                    let next = s.next_in_context()
+                    s.switch_to(next, mut cmds)
+                } else if reach > FLICK_DIST {
+                    let prev = s.prev_in_context()
+                    s.switch_to(prev, mut cmds)
+                }
+            } else if drag.phase is .Cancel {
+                s.deck_x = native.Hand {}
+            }
+        }
+        .Scrub(drag, width) => {
+            let dur = s.playable_duration()
+            let max_pos = if dur > 0.3 { dur - 0.2 } else { dur }
+            if drag.phase is .Start {
+                s.scrubbing = true
+                s.scrub_grab = s.position
+            }
+            if drag.phase is .Cancel {
+                s.scrubbing = false
+                s.position = s.scrub_grab
+                return
+            }
+            if width > 0.0 && dur > 0.0 {
+                let delta = (drag.x / width) * dur
+                s.position = clamp_f32(s.scrub_grab + delta, 0.0, max_pos)
+            }
+            if drag.phase is .Lift {
+                s.scrubbing = false
+                if s.uses_preview_clock() {
+                    cmds.call("audio", "seek", "[${s.position}]")
+                }
+            }
+        }
+        .DragPitch(drag, width) => {
+            if drag.phase is .Start { s.pitch_grab = s.pitch }
+            if width > 0.0 {
+                s.pitch = clamp_f32(s.pitch_grab + (drag.x / width) * 0.75, 0.75, 1.50)
+                if s.uses_preview_clock() { cmds.call("audio", "rate", "[${s.pitch}]") }
+            }
+        }
+        .SeekTo(sec) => {
+            let dur = s.playable_duration()
+            let max_pos = if dur > 0.3 { dur - 0.2 } else { dur }
+            s.position = clamp_f32(sec, 0.0, max_pos)
+            cmds.haptic(.Select)
+            if s.uses_preview_clock() { cmds.call("audio", "seek", "[${s.position}]") }
+        }
+        .TapLyric(line_time) => {
+            cmds.haptic(.Select)
+            if s.uses_preview_clock() {
+                let dur = s.playable_duration()
+                let rel = line_time - s.lyric_offset
+                if rel >= 0.0 && rel <= dur - 0.2 {
+                    s.position = rel
+                    cmds.call("audio", "seek", "[${s.position}]")
+                } else {
+                    s.lyric_offset = line_time - s.position
+                }
+            } else {
+                let dur = s.playable_duration()
+                s.position = clamp_f32(line_time, 0.0, dur)
+            }
+        }
+        .Search(text) => {
+            s.query = move text
+            s.genre = 0
+            s.finding = ""
+            s.found = ""
+            s.search_limit = 40
+            s.hits = search_catalog(s.tracks, s.query, s.genre)
+        }
+        .SetGenre(g) => {
+            s.genre = g
+            if g > 0 { s.query = "" }
+            s.finding = ""
+            s.found = ""
+            s.search_limit = 40
+            s.hits = search_catalog(s.tracks, s.query, s.genre)
+            cmds.haptic(.Select)
+        }
+        .MoreSearch => {
+            s.search_limit += 40
+            cmds.haptic(.Light)
+        }
+    }
+}
+
+pub fn draw(s: State, mut v: native.View<Msg>) {
+    if !s.ready { v.on_open(.Init) }
+    // Always drawn: each asks once, and an answer that comes after .Init would be lost otherwise
+    v.call("load_likes", "storage", "get", "[\"bloodify_likes\"]") { move r => .LoadedLikes(r.ok, r.body.clone()) }
+    v.call("load_saved", "storage", "get", "[\"bloodify_saved\"]") { move r => .LoadedSaved(r.ok, r.body.clone()) }
+    // After the saved songs, which it leaves out
+    if s.saved_loaded && !s.library_loaded {
+        v.call("library", "library", "load", "[]") { move r => .Library(r.ok, r.body.clone()) }
+    }
+    v.call("load_lang", "storage", "get", "[\"bloodify_lang\"]") { move r => .LoadedLang(r.ok, r.body.clone()) }
+    if !s.fonts_loaded {
+        v.call("fonts", "fonts", "load", "[]") { move _ => .FontsReady }
+    }
+    v.listen("audio_prog", "audio", "progress", "[]") { move r => .AudioProgress(r.body.clone()) }
+    v.listen("widget_ev", "widget", "action", "[]") { move r => .WidgetAction(r.body.clone()) }
+    v.listen("link_ev", "linking", "url", "[]") { move r => .OpenLink(r.body.clone()) }
+
+    // With the player closed the audio itself reports the position
+    if s.playing && (s.player_open || !s.audio_synced) {
+        v.every("tick", 100.0, .Tick)
+    }
+    if s.show_hud || s.tab == 2 {
+        v.call("eng_${s.stats_tick / 8}", "engine", "info", "[]") { move r => .EngineStats(r.ok, r.body.clone()) }
+    }
+
+    let term = search_term(s.query, s.genre)
+    if !term.is_empty() && s.finding != term {
+        v.after("find_$term", 450.0, .Find(term.clone()))
+    } else if !term.is_empty() && s.found != term {
+        v.fetch("songs_$term", native.Request { url: itunes_search_url(term) }) { move r => .Found(r.ok, r.body.clone()) }
+    }
+
+    let track = s.active_track()
+    // A song of the library gets its cover and sound from Apple when it is played
+    if s.ready && track.preview.is_empty() && s.silent_id != track.id {
+        let id = track.id
+        v.fetch("pv_$id", native.Request { url: itunes_search_url("${track.title} ${track.artist}") }) { move r => .Preview(id, r.ok, r.body.clone()) }
+    }
+    if s.ready && track.id != s.lyrics_track_id {
+        let tid = track.id
+        v.fetch("lrc_$tid", native.Request { url: lrclib_search_url(track) }) { move r => .LyricsReply(tid, r.ok, r.body.clone()) }
+    }
+    if s.player_open && s.player_mode == 3 && !track.canvas.is_empty() && !s.canvas_missing {
+        v.after("cv_boot_${track.id}_${s.playing}", 160.0, .SyncCanvas)
+    }
+
+    let prev = s.previous_track()
+    let blend = v.spring_from("theme_${s.theme_gen}", 0.0, 1.0, native.SMOOTH)
+    let p = Palette.from_track(mut v, track, prev, blend)
+
+    // Android keeps the wrong letters of a text that is drawn before its font is there
+    if !s.fonts_loaded { return }
+
+    v.stack("nav") { v =>
+        v.screen("root", native.Screen { header: false, background: PAPER }) { v =>
+            v.col("shell", native.Style { flex: 1.0, background: PAPER }) { v =>
+                if s.tab == 0 {
+                    home_page(s, mut v, p, track)
+                } else if s.tab == 1 {
+                    search_page(s, mut v, p, track)
+                } else {
+                    collection_page(s, mut v, p, track)
+                }
+
+                bottom_chrome(s, mut v, p, track)
+            }
+        }
+
+        if s.open_playlist >= 0 {
+            v.screen("playlist", native.Screen { header: false, background: PAPER }) { v =>
+                v.on_back(.OpenPlaylist(-1))
+                v.col("pl_shell", native.Style { flex: 1.0, background: PAPER }) { v =>
+                    playlist_screen(s, mut v, p, track, s.open_playlist.to_u64())
+                    bottom_chrome(s, mut v, p, track)
+                }
+            }
+        }
+
+        if s.player_open {
+            v.screen("now_playing", native.Screen { presentation: .Sheet, header: false, background: PAPER }) { v =>
+                v.on_back(.OpenPlayer(false))
+                player_page(s, mut v, p, track)
+            }
+        }
+
+        if s.queue_open {
+            v.screen("queue", native.Screen { presentation: .Sheet, header: false, background: PAPER }) { v =>
+                v.on_back(.OpenQueue(false))
+                queue_sheet(s, mut v, p, track)
+            }
+        }
+
+        if s.deck_open {
+            v.screen("deck", native.Screen { presentation: .Sheet, header: false, background: PAPER }) { v =>
+                v.on_back(.OpenDeck(false))
+                deck_sheet(s, mut v, p, track)
+            }
+        }
+    }
+}
+
+priv fn bottom_chrome(s: State, mut v: native.View<Msg>, p: Palette, track: Track) {
+    // Two fades from clear to black: the lower one keeps the tabs readable
+    v.space("bottom_scrim", native.Style {
+        position: .Absolute
+        left: 0.0
+        right: 0.0
+        bottom: 0.0
+        height: v.env.bottom + 156.0
+        background: PAPER.fade(0.0)
+        gradient_to: PAPER
+        gradient_angle: 180.0
+    })
+    v.space("bottom_floor", native.Style {
+        position: .Absolute
+        left: 0.0
+        right: 0.0
+        bottom: 0.0
+        height: v.env.bottom + 84.0
+        background: PAPER.fade(0.0)
+        gradient_to: PAPER
+        gradient_angle: 180.0
+    })
+    if !s.mini_dismissed {
+        mini_player(s, mut v, p, track)
+    }
+    spotify_nav_bar(s, mut v, p)
+}
+
+// Spotify-style floating mini-player bar with swipe-to-dismiss & pause!
+priv fn mini_player(s: State, mut v: native.View<Msg>, p: Palette, track: Track) {
+    let bottom = v.env.bottom + 66.0
+    let dur = s.playable_duration()
+    let prog = clamp_f32(s.position / dur, 0.0, 1.0)
+    let smooth_prog = if s.player_open { prog } else { v.spring("mp_prog_s", prog, native.Motion { stiffness: 150.0, damping: 24.0 }) }
+    let mx = v.spring_held("mini_x", s.mini_x, 0.0, native.SNAPPY)
+    let abs_mx = if mx < 0.0 { -mx } else { mx }
+    let fade = clamp_f32(1.0 - abs_mx / 190.0, 0.20, 1.0)
+    let bar_w = clamp_f32(v.env.width - 20.0, 240.0, 560.0)
+    let tint_bg = p.album.mix(BLOOD_DEEP, 0.35).mix(PAPER, 0.72)
+
+    v.col("mini_player", native.Style {
+        position: .Absolute
+        left: 10.0
+        right: 10.0
+        bottom
+        height: 58.0
+        radius: 10.0
+        overflow: .Hidden
+        background: tint_bg
+        move_x: mx
+        opacity: fade
+        shadow_y: 8.0
+        shadow_blur: 18.0
+        shadow_color: PAPER.fade(0.82)
+        press_scale: 0.985
+    }) { v =>
+        v.on_drag { d => .DragMini(d) }
+        v.on_press(.OpenPlayer(true))
+        v.row("mp_row", native.Style { flex: 1.0, padding_x: 10.0, align: .Center, gap: 10.0 }) { v =>
+            v.col("m_art", native.Style {
+                width: 40.0
+                height: 40.0
+                radius: 6.0
+                overflow: .Hidden
+                background: CARD_DARK
+            }) { v =>
+                if !track.cover.is_empty() {
+                    v.image("im", track.cover, .Cover, native.Style { width: 40.0, height: 40.0 })
+                }
+            }
+            v.col("m_info", native.Style { flex: 1.0, gap: 1.0 }) { v =>
+                v.lines("t", track.title, 1, native.Style { font_size: 13.5, weight: .Bold, color: native.WHITE })
+                v.lines("a", track.artist, 1, native.Style { font_size: 12.0, color: native.WHITE.fade(0.72) })
+            }
+            v.col("m_like", native.Style { width: 34.0, height: 34.0, align: .Center, justify: .Center, press_scale: 0.88 }) { v =>
+                v.on_press(.ToggleLike(track.id))
+                let liked = s.is_liked(track.id)
+                ico_heart(mut v, "mh", 18.0, if liked { BLOOD_BRIGHT } else { native.WHITE.fade(0.78) }, liked)
+            }
+            v.col("m_play", native.Style {
+                width: 36.0
+                height: 36.0
+                align: .Center
+                justify: .Center
+                press_scale: 0.88
+            }) { v =>
+                v.on_press(.TogglePlay)
+                if s.playing {
+                    ico_pause(mut v, "p", 20.0, native.WHITE)
+                } else {
+                    ico_play(mut v, "p", 21.0, native.WHITE)
+                }
+            }
+        }
+        v.space("mp_prog_bg", native.Style { height: 2.0, background: native.WHITE.fade(0.18) })
+        v.space("mp_prog", native.Style { position: .Absolute, left: 0.0, bottom: 0.0, width: bar_w, move_x: (smooth_prog - 1.0) * bar_w, height: 2.0, background: native.WHITE })
+    }
+}
+
+// Spotify-inspired Frameless Full-Width Bottom Navigation Bar (crisp filled active white icons + clean labels!)
+priv fn spotify_nav_bar(s: State, mut v: native.View<Msg>, p: Palette) {
+    let pt = s.lang_pt
+    let bottom = v.env.bottom
+
+    v.row("sp_nav", native.Style {
+        position: .Absolute
+        left: 0.0
+        right: 0.0
+        bottom
+        height: 60.0
+        padding_x: 12.0
+        align: .Center
+        justify: .Around
+    }) { v =>
+        spotify_tab(mut v, p, "t0", tr(pt, "Home", "Início"), 0, s.tab == 0)
+        spotify_tab(mut v, p, "t1", tr(pt, "Search", "Buscar"), 1, s.tab == 1)
+        spotify_tab(mut v, p, "t2", tr(pt, "Library", "Biblioteca"), 2, s.tab == 2)
+    }
+}
+
+priv fn spotify_tab(mut v: native.View<Msg>, p: Palette, key: str, label: str, idx: u64, active: bool) {
+    let tint = if active { native.WHITE } else { p.soft.fade(0.78) }
+    let pop = v.spring("tab_pop_$idx", if active { 1.06 } else { 1.0 }, native.SNAPPY)
+
+    v.col(key, native.Style {
+        flex: 1.0
+        height: 54.0
+        align: .Center
+        justify: .Center
+        gap: 4.0
+        press_scale: 0.92
+    }) { v =>
+        v.on_press(.Tab(idx))
+        v.col("ic", native.Style { scale: pop }) { v =>
+            if idx == 0 {
+                ico_home_tab(mut v, "i", 23.0, tint, active)
+            } else if idx == 1 {
+                ico_search_tab(mut v, "i", 23.0, tint, active)
+            } else {
+                ico_library_tab(mut v, "i", 23.0, tint, active)
+            }
+        }
+        v.text("l", label, native.Style {
+            font_size: 11.0
+            line_height: 13.0
+            weight: if active { .Bold } else { .Medium }
+            color: tint
+        })
+    }
+}
