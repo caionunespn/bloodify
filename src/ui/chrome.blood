@@ -1,0 +1,152 @@
+namespace app
+
+pub fn bottom_chrome(s: State, mut v: native.View<Msg>, p: Palette, track: Track) {
+    // Two fades from clear to black: the lower one keeps the tabs readable
+    v.space("bottom_scrim", native.Style {
+        position: .Absolute
+        left: 0.0
+        right: 0.0
+        bottom: 0.0
+        height: v.env.bottom + 156.0
+        background: PAPER.fade(0.0)
+        gradient_to: PAPER
+        gradient_angle: 180.0
+    })
+    v.space("bottom_floor", native.Style {
+        position: .Absolute
+        left: 0.0
+        right: 0.0
+        bottom: 0.0
+        height: v.env.bottom + 84.0
+        background: PAPER.fade(0.0)
+        gradient_to: PAPER
+        gradient_angle: 180.0
+    })
+    if !s.mini_dismissed {
+        mini_player(s, mut v, p, track)
+    }
+    spotify_nav_bar(s, mut v, p)
+}
+
+// Spotify-style floating mini-player bar with swipe-to-dismiss & pause!
+priv fn mini_player(s: State, mut v: native.View<Msg>, p: Palette, track: Track) {
+    let bottom = v.env.bottom + 66.0
+    let dur = s.playable_duration()
+    let prog = clamp_f32(s.position / dur, 0.0, 1.0)
+    let smooth_prog = if s.player_open { prog } else { v.spring("mp_prog_s", prog, native.Motion { stiffness: 150.0, damping: 24.0 }) }
+    let mx = v.spring_held("mini_x", s.mini_x, 0.0, native.SNAPPY)
+    let abs_mx = if mx < 0.0 { -mx } else { mx }
+    let fade = clamp_f32(1.0 - abs_mx / 190.0, 0.20, 1.0)
+    let bar_w = clamp_f32(v.env.width - 20.0, 240.0, 560.0)
+    let tint_bg = p.album.mix(BLOOD_DEEP, 0.35).mix(PAPER, 0.72)
+
+    v.col("mini_player", native.Style {
+        position: .Absolute
+        left: 10.0
+        right: 10.0
+        bottom
+        height: 58.0
+        radius: 10.0
+        overflow: .Hidden
+        background: tint_bg
+        move_x: mx
+        opacity: fade
+        shadow_y: 8.0
+        shadow_blur: 18.0
+        shadow_color: PAPER.fade(0.82)
+        press_scale: 0.985
+    }) { v =>
+        v.on_drag { d => .DragMini(d) }
+        v.on_press(.OpenPlayer(true))
+        v.row("mp_row", native.Style { flex: 1.0, padding_x: 10.0, align: .Center, gap: 10.0 }) { v =>
+            v.col("m_art", native.Style {
+                width: 40.0
+                height: 40.0
+                radius: 6.0
+                overflow: .Hidden
+                background: CARD_DARK
+            }) { v =>
+                if !track.cover.is_empty() {
+                    v.image("im", track.cover, .Cover, native.Style { width: 40.0, height: 40.0 })
+                }
+            }
+            v.col("m_info", native.Style { flex: 1.0, gap: 1.0 }) { v =>
+                v.lines("t", track.title, 1, native.Style { font_size: 13.5, weight: .Bold, color: native.WHITE })
+                v.lines("a", track.artist, 1, native.Style { font_size: 12.0, color: native.WHITE.fade(0.72) })
+            }
+            v.col("m_like", native.Style { width: 34.0, height: 34.0, align: .Center, justify: .Center, press_scale: 0.88 }) { v =>
+                v.on_press(.ToggleLike(track.id))
+                let liked = s.is_liked(track.id)
+                ico_heart(mut v, "mh", 18.0, if liked { BLOOD_BRIGHT } else { native.WHITE.fade(0.78) }, liked)
+            }
+            v.col("m_play", native.Style {
+                width: 36.0
+                height: 36.0
+                align: .Center
+                justify: .Center
+                press_scale: 0.88
+            }) { v =>
+                v.on_press(.TogglePlay)
+                if s.playing {
+                    ico_pause(mut v, "p", 20.0, native.WHITE)
+                } else {
+                    ico_play(mut v, "p", 21.0, native.WHITE)
+                }
+            }
+        }
+        v.space("mp_prog_bg", native.Style { height: 2.0, background: native.WHITE.fade(0.18) })
+        v.space("mp_prog", native.Style { position: .Absolute, left: 0.0, bottom: 0.0, width: bar_w, move_x: (smooth_prog - 1.0) * bar_w, height: 2.0, background: native.WHITE })
+    }
+}
+
+// Spotify-inspired Frameless Full-Width Bottom Navigation Bar (crisp filled active white icons + clean labels!)
+priv fn spotify_nav_bar(s: State, mut v: native.View<Msg>, p: Palette) {
+    let pt = s.lang_pt
+    let bottom = v.env.bottom
+
+    v.row("sp_nav", native.Style {
+        position: .Absolute
+        left: 0.0
+        right: 0.0
+        bottom
+        height: 60.0
+        padding_x: 12.0
+        align: .Center
+        justify: .Around
+    }) { v =>
+        spotify_tab(mut v, p, "t0", tr(pt, "Home", "Início"), 0, s.tab == 0)
+        spotify_tab(mut v, p, "t1", tr(pt, "Search", "Buscar"), 1, s.tab == 1)
+        spotify_tab(mut v, p, "t2", tr(pt, "Library", "Biblioteca"), 2, s.tab == 2)
+    }
+}
+
+priv fn spotify_tab(mut v: native.View<Msg>, p: Palette, key: str, label: str, idx: u64, active: bool) {
+    let tint = if active { native.WHITE } else { p.soft.fade(0.78) }
+    let pop = v.spring("tab_pop_$idx", if active { 1.06 } else { 1.0 }, native.SNAPPY)
+
+    v.col(key, native.Style {
+        flex: 1.0
+        height: 54.0
+        align: .Center
+        justify: .Center
+        gap: 4.0
+        press_scale: 0.92
+    }) { v =>
+        v.on_press(.Tab(idx))
+        v.col("ic", native.Style { scale: pop }) { v =>
+            if idx == 0 {
+                ico_home_tab(mut v, "i", 23.0, tint, active)
+            } else if idx == 1 {
+                ico_search_tab(mut v, "i", 23.0, tint, active)
+            } else {
+                ico_library_tab(mut v, "i", 23.0, tint, active)
+            }
+        }
+        v.text("l", label, native.Style {
+            font_size: 11.0
+            line_height: 13.0
+            weight: if active { .Bold } else { .Medium }
+            color: tint
+        })
+    }
+}

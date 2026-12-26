@@ -1,0 +1,12 @@
+namespace app
+
+pub fn small_cover(mut v: native.View<Msg>, p: Palette, cover: str) {
+    if cover.is_empty() {
+        v.svg("disc", native.Svg { width: 46.0, height: 46.0, vb_width: 46.0, vb_height: 46.0 }, native.Style {}) { v =>
+            v.circle("o", 23.0, 23.0, 17.0, native.Shape { fill: .Solid(VINYL_DARK), stroke: .Solid(INK.fade(0.22)), stroke_width: 1.0 })
+            v.circle("i", 23.0, 23.0, 6.0, native.Shape { fill: .Solid(BLOOD) })
+        }
+    } else {
+        v.image("img", cover, .Cover, native.Style { width: 46.0, height: 46.0 })
+    }
+}

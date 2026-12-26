@@ -740,3 +740,23 @@ pub fn upscale_art(url: str) -> str {
         url.clone()
     }
 }
+
+pub fn playlist_title(pt: bool, pl: Playlist) -> str {
+    if pt { return pl.title.clone() }
+    if pl.id == 0 { "Golden Classics" }
+    else if pl.id == 1 { "Clube & Minas" }
+    else if pl.id == 2 { "Samba & Courtyard" }
+    else if pl.id == 3 { "BR Rap & Poetry" }
+    else if pl.id == 4 { "Soul & Bahia" }
+    else { "Rock & Psychedelia" }
+}
+
+pub fn playlist_sub(pt: bool, pl: Playlist) -> str {
+    if pt { return pl.subtitle.clone() }
+    if pl.id == 0 { "Tim Maia, Elis, Chico, Milton & Cartola" }
+    else if pl.id == 1 { "Milton Nascimento, Lô Borges & Djavan" }
+    else if pl.id == 2 { "Jorge Ben Jor, Cartola, Alcione & Seu Jorge" }
+    else if pl.id == 3 { "Racionais, Emicida, BK, Criolo & Baco" }
+    else if pl.id == 4 { "Liniker, BaianaSystem, Novos Baianos & Gilsons" }
+    else { "Legião, Secos & Molhados, Raul & Mutantes" }
+}

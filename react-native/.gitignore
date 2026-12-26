@@ -1,0 +1,6 @@
+node_modules/
+.expo/
+dist/
+
+# a pasta android fica: o widget foi escrito nela à mão
+/ios

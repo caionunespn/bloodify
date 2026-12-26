@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 560" font-family="Segoe UI,Helvetica,Arial,sans-serif" role="img" aria-label="Busca por letra: Blood 14 ms, React Native 71 ms. Lista nova: 48 e 148 ms. Player animado: 114% e 94% de CPU. Abertura: 1,07 e 0,92 s."><rect width="1000" height="560" rx="20" fill="#14090c"/>
+<rect x="40" y="36" width="16" height="16" rx="4" fill="#e8233f"/><text x="66" y="50" fill="#fbe9eb" font-size="17">Blood Native</text><rect x="190" y="36" width="16" height="16" rx="4" fill="#8b909c"/><text x="216" y="50" fill="#fbe9eb" font-size="17">React Native</text><text x="960" y="50" text-anchor="end" fill="#b9a5a9" font-size="17">Menor é melhor</text>
+<text x="40" y="112" fill="#fbe9eb" font-size="22" font-weight="600">Busca, CPU por letra digitada</text><text x="40" y="138" fill="#b9a5a9" font-size="16">10 mil músicas, thread do código</text>
+<path d="M40 158h55.4a5 5 0 0 1 5 5v34a5 5 0 0 1-5 5h-55.4z" fill="#e8233f"/><text x="112.4" y="189" fill="#fbe9eb" font-size="25" font-weight="700">14 ms</text>
+<path d="M40 214h295.0a5 5 0 0 1 5 5v34a5 5 0 0 1-5 5h-295.0z" fill="#8b909c"/><text x="352.0" y="245" fill="#fbe9eb" font-size="25" font-weight="700">71 ms</text>
+<text x="520" y="112" fill="#fbe9eb" font-size="22" font-weight="600">Da letra até a lista nova</text><text x="520" y="138" fill="#b9a5a9" font-size="16">mesma busca, vista na tela</text>
+<path d="M520 158h92.3a5 5 0 0 1 5 5v34a5 5 0 0 1-5 5h-92.3z" fill="#e8233f"/><text x="629.3" y="189" fill="#fbe9eb" font-size="25" font-weight="700">48 ms</text>
+<path d="M520 214h295.0a5 5 0 0 1 5 5v34a5 5 0 0 1-5 5h-295.0z" fill="#8b909c"/><text x="832.0" y="245" fill="#fbe9eb" font-size="25" font-weight="700">148 ms</text>
+<text x="40" y="340" fill="#fbe9eb" font-size="22" font-weight="600">Player animado, CPU do app</text><text x="40" y="366" fill="#b9a5a9" font-size="16">100% = um núcleo inteiro</text>
+<path d="M40 386h295.0a5 5 0 0 1 5 5v34a5 5 0 0 1-5 5h-295.0z" fill="#e8233f"/><text x="352.0" y="417" fill="#fbe9eb" font-size="25" font-weight="700">114%</text>
+<path d="M40 442h242.4a5 5 0 0 1 5 5v34a5 5 0 0 1-5 5h-242.4z" fill="#8b909c"/><text x="299.4" y="473" fill="#fbe9eb" font-size="25" font-weight="700">94%</text>
+<text x="520" y="340" fill="#fbe9eb" font-size="22" font-weight="600">Abertura até a tela inicial</text><text x="520" y="366" fill="#b9a5a9" font-size="16">app fechado</text>
+<path d="M520 386h295.0a5 5 0 0 1 5 5v34a5 5 0 0 1-5 5h-295.0z" fill="#e8233f"/><text x="832.0" y="417" fill="#fbe9eb" font-size="25" font-weight="700">1,07 s</text>
+<path d="M520 442h252.9a5 5 0 0 1 5 5v34a5 5 0 0 1-5 5h-252.9z" fill="#8b909c"/><text x="789.9" y="473" fill="#fbe9eb" font-size="25" font-weight="700">0,92 s</text>
+</svg>

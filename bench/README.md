@@ -1,6 +1,6 @@
 # Bloodify em Blood Native x o mesmo app em React Native
 
-Samsung SM-A075M (tela de 60 Hz), releases arm64, React Native 0.88.2, 26/12/2026. Os dois têm as mesmas telas e funções; o app em React Native está em `../bloodrn`. CPU de 100% é um núcleo. Medianas.
+Samsung SM-A075M (tela de 60 Hz), releases arm64, React Native 0.88.2, 26/12/2026. Os dois têm as mesmas telas e funções; o app em React Native está em `../react-native`. CPU de 100% é um núcleo. Medianas.
 
 | | Blood Native | React Native | RN sem native driver |
 |---|---|---|---|

@@ -36,8 +36,8 @@ test "parses synced lrc and tracks active line" {
 
 test "a liked song from the search is back after a restart" {
     let t = native.Test.open<State, Msg>(State {}, draw, on)
-    t.reply("load_likes", 200, "[1,777777]")
-    t.reply("load_saved", 200, "[{\"id\":777777,\"title\":\"Noite do Sertão\",\"artist\":\"Marcos Zam\"}]")
+    t.reply("storage", 200, "[1,777777]")
+    t.reply("storage", 200, "[{\"id\":777777,\"title\":\"Noite do Sertão\",\"artist\":\"Marcos Zam\"}]")
     assert(t.app.state.tracks.len() == FEATURED_COUNT + 1)
     assert(t.app.state.is_liked(777777))
 }

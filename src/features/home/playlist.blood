@@ -1,0 +1,106 @@
+namespace app
+
+pub fn playlist_screen(s: State, mut v: native.View<Msg>, p: Palette, active: Track, pl_idx: u64) {
+    if pl_idx >= s.playlists.len() || s.tracks.is_empty() { return }
+    let pt = s.lang_pt
+    let pl = s.playlists[pl_idx]
+    let cov = s.tracks[pl.cover_idx].cover
+    let top = v.env.top + 10.0
+    let bottom = v.env.bottom + 158.0
+    let full_w = clamp_f32(v.env.width, 320.0, 640.0)
+
+    v.col("pl_page", native.Style { flex: 1.0, background: PAPER }) { v =>
+        v.scroll_with("pl_scroll", native.Style { flex: 1.0 }, native.ScrollOptions { bars: false }) { v =>
+            v.col("pl_body", native.Style { padding_bottom: bottom }) { v =>
+                v.col("pl_hero", native.Style { height: 290.0, overflow: .Hidden, background: CARD_DARK }) { v =>
+                    v.image("bg", cov, .Cover, native.Style { position: .Absolute, left: 0.0, top: 0.0, width: full_w, height: 290.0 })
+                    v.space("sc", native.Style {
+                        position: .Absolute
+                        left: 0.0
+                        right: 0.0
+                        top: 0.0
+                        bottom: 0.0
+                        background: PAPER.fade(0.18)
+                        gradient_to: PAPER
+                        gradient_angle: 180.0
+                    })
+                    v.col("top_nav", native.Style { padding_top: top, padding_x: 20.0 }) { v =>
+                        v.col("back", native.Style {
+                            width: 38.0
+                            height: 38.0
+                            radius: 19.0
+                            align: .Center
+                            justify: .Center
+                            background: PAPER.fade(0.65)
+                            press_scale: 0.92
+                        }) { v =>
+                            v.on_press(.OpenPlaylist(-1))
+                            v.label(tr(pt, "Back", "Voltar"))
+                            ico_back(mut v, "b", 20.0, p.ink)
+                        }
+                    }
+                    v.col("hero_info", native.Style { flex: 1.0, padding_x: 20.0, padding_bottom: 18.0, justify: .End, gap: 6.0 }) { v =>
+                        v.text("pt", playlist_title(pt, pl), native.Style { font: p.anton, font_size: 38.0, line_height: 42.0, color: p.ink })
+                        let tracks_word = tr(pt, "tracks", "faixas")
+                        v.text("ps", "${playlist_sub(pt, pl)} · ${pl.items.len()} $tracks_word", native.Style { font_size: 13.0, color: p.ink.fade(0.80) })
+                        v.row("p_btns", native.Style { gap: 10.0, margin_top: 8.0 }) { v =>
+                            v.row("play_all", native.Style {
+                                height: 42.0
+                                padding_x: 20.0
+                                align: .Center
+                                gap: 8.0
+                                radius: 21.0
+                                background: BLOOD
+                                press_scale: 0.96
+                            }) { v =>
+                                v.on_press(.PlayFromPlaylist(pl_idx, pl.items[0]))
+                                ico_play(mut v, "pi", 16.0, native.WHITE)
+                                v.text("l", tr(pt, "Play", "Tocar"), native.Style { font_size: 14.0, weight: .Semibold, color: native.WHITE })
+                            }
+                            v.row("shuf_all", native.Style {
+                                height: 42.0
+                                padding_x: 18.0
+                                align: .Center
+                                gap: 8.0
+                                press_scale: 0.96
+                                ..glass_pill(p, false)
+                            }) { v =>
+                                v.on_press(.ShufflePlaylist(pl_idx))
+                                ico_shuffle(mut v, "si", 16.0, p.ink)
+                                v.text("l", tr(pt, "Shuffle", "Aleatório"), native.Style { font_size: 14.0, weight: .Semibold, color: p.ink })
+                            }
+                        }
+                    }
+                }
+
+                v.col("pl_list", native.Style { padding_x: 20.0, padding_top: 6.0 }) { v =>
+                    for i in 0..pl.items.len() {
+                        let idx = pl.items[i]
+                        if idx < s.tracks.len() {
+                            let t = s.tracks[idx]
+                            let is_cur = t.id == active.id
+                            v.row("tr$i", native.Style {
+                                height: 68.0
+                                align: .Center
+                                gap: 12.0
+                                border_top: if i == 0 { 0.0 } else { 1.0 }
+                                border_color: LINE
+                                press_opacity: 0.55
+                            }) { v =>
+                                v.on_press(.PlayFromPlaylist(pl_idx, idx))
+                                v.col("art", native.Style { width: 48.0, height: 48.0, radius: 8.0, overflow: .Hidden, background: CARD_DARK, border_width: if is_cur { 1.5 } else { 0.0 }, border_color: BLOOD }) { v =>
+                                    v.image("im", t.cover, .Cover, native.Style { width: 48.0, height: 48.0 })
+                                }
+                                v.col("inf", native.Style { flex: 1.0, gap: 2.0 }) { v =>
+                                    v.lines("ti", t.title, 1, native.Style { font_size: 15.0, weight: .Semibold, color: if is_cur { BLOOD_BRIGHT } else { p.ink } })
+                                    v.lines("ar", "${t.artist} · ${t.year}", 1, native.Style { font_size: 12.0, color: p.soft, tabular: true })
+                                }
+                                v.text("dur", fmt_time(t.duration), native.Style { font: .Mono, font_size: 12.0, color: p.dim, tabular: true })
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

@@ -104,7 +104,7 @@ android {
     }
     externalNativeBuild {
         cmake {
-            buildStagingDirectory = file("C:/Users/Acer/.c")
+            buildStagingDirectory = file("${System.getProperty('user.home')}/.c")
         }
     }
     signingConfigs {
