@@ -2,7 +2,7 @@
 
 <p align="center">
   <a href="https://blood-lang.org"><img src="https://img.shields.io/badge/Blood-0.0.23-d11a35?style=flat-square&labelColor=14090c" alt="Blood 0.0.23"></a>
-  <a href="https://github.com/erkamyaman/blood-native"><img src="https://img.shields.io/badge/Blood_Native-0.2.1-d11a35?style=flat-square&labelColor=14090c" alt="Blood Native 0.2.1"></a>
+  <a href="https://github.com/erkamyaman/blood-native"><img src="https://img.shields.io/badge/Blood_Native-main_(25%2F12)-d11a35?style=flat-square&labelColor=14090c" alt="Blood Native, branch main de 25 de dezembro"></a>
   <img src="https://img.shields.io/badge/Expo-58-8b909c?style=flat-square&labelColor=14090c" alt="Expo 58">
 </p>
 
@@ -16,11 +16,11 @@ O Bloodify é um app de música escrito em [Blood](https://blood-lang.org), uma 
 
 ## O exame de sangue
 
-Builds de release num Samsung Galaxy A07, React Native 0.88.2, dezembro de 2026. Medianas de 8 a 10 rodadas.
+Builds de release num Samsung Galaxy A07, React Native 0.88.2, dezembro de 2026. Medianas de 8 a 10 rodadas. O Blood Native é o branch `main` de 25 de dezembro, mais novo que a 0.2.1 do npm, e vem em `vendor/`.
 
 <p align="center"><img src="docs/numeros.pt-BR.svg" alt="Gráficos de barras: busca, tempo até a lista nova, player animado e abertura, também na tabela abaixo" width="100%"></p>
 
-- **A busca fica com o Blood.** O código que filtra e monta a lista é compilado para código de máquina e gasta 5 vezes menos CPU que o JavaScript no Hermes.
+- **A busca fica com o Blood.** O código que filtra e monta a lista é compilado para código de máquina e gasta 5 vezes menos CPU que o JavaScript no Hermes, ou 2,9 vezes contando o app inteiro.
 - **A animação fica com o React Native.** O native driver anima na UI thread, enquanto o Blood Native ainda roda o `draw` e o diff a cada quadro. Sem o native driver, os dois ficam próximos.
 
 <details>
@@ -64,7 +64,7 @@ Blood Native à esquerda, React Native à direita. Na busca, os dois digitam a m
 
 ## Como rodar
 
-Precisa do [Blood](https://blood-lang.org) 0.0.23 e do Node.
+Precisa do [Blood](https://blood-lang.org) 0.0.23, do Node 22.13 ou mais novo e do NDK do Android Studio.
 
 ```sh
 npm install
