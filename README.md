@@ -4,6 +4,7 @@
   <a href="https://blood-lang.org"><img src="https://img.shields.io/badge/Blood-0.0.23-d11a35?style=flat-square&labelColor=14090c" alt="Blood 0.0.23"></a>
   <a href="https://github.com/erkamyaman/blood-native"><img src="https://img.shields.io/badge/Blood_Native-main_(Dec_25)-d11a35?style=flat-square&labelColor=14090c" alt="Blood Native, main branch of December 25"></a>
   <img src="https://img.shields.io/badge/Expo-58-8b909c?style=flat-square&labelColor=14090c" alt="Expo 58">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-8b909c?style=flat-square&labelColor=14090c" alt="MIT license"></a>
 </p>
 
 <p align="center"><a href="https://caionunes.vercel.app/en-US/blog/blood-native-react-native"><img src="docs/artigo.svg" alt="Read the article: Blood Native vs React Native, the blood test" height="48"></a></p>
@@ -47,7 +48,7 @@ Release builds on a Samsung Galaxy A07, React Native 0.88.2, December 2026. Medi
   </tr>
 </table>
 
-Blood Native on the left, React Native on the right. In the search, both type the same word with the same typo. The scripts, the raw data and what still differs between the two apps are in [`bench/`](bench/README.md) (in Portuguese).
+Blood Native on the left, React Native on the right. In the search, both type the same word with the same typo. The scripts, the raw data and what still differs between the two apps are in [`bench/`](bench/README.md).
 
 ## What it does
 
@@ -112,6 +113,10 @@ What only one screen uses stays with it. What a second screen needs moves to `ui
 
 ## Where the songs come from
 
-The list of songs comes from [MusicBrainz](https://musicbrainz.org) (CC0), covers and 30-second previews from the iTunes Search API, and lyrics from [LRCLIB](https://lrclib.net). Songs, covers and lyrics belong to their owners. This is a study project, with no commercial use.
+The list of songs comes from [MusicBrainz](https://musicbrainz.org) (CC0), covers and 30-second previews from the iTunes Search API, and lyrics from [LRCLIB](https://lrclib.net). This is a study project, with no commercial use.
+
+## License
+
+The code is under the [MIT license](LICENSE). The Anton font has its own, the [SIL Open Font License](assets/Anton-OFL.txt). Songs, covers and lyrics belong to their owners and are not covered by either.
 
 Made by [Caio Nunes](https://caionunes.vercel.app).

@@ -2,7 +2,7 @@
 import subprocess,sys,time,json,statistics as st
 B,R='com.example.bloodify','com.example.bloodifyrn'
 WORDS=['construcao','caetano veloso','aguas de marco','samba da bencao','alvorda']
-def sh(c): return subprocess.run(['adb','-s','R9QYA05XX0X','shell',c],capture_output=True,timeout=60).stdout.decode('utf8','replace')
+def sh(c): return subprocess.run(['adb','shell',c],capture_output=True,timeout=60).stdout.decode('utf8','replace')
 def front(p):
     if f' {p}/' not in sh('dumpsys window | grep mCurrentFocus'): raise SystemExit(f'{p} saiu da frente, teste parado')
 def ns(pid):
@@ -19,7 +19,7 @@ def run(k,n,out):
     sh('input tap 360 1450'); time.sleep(1.5)          # aba Search
     y=235 if k=='blood' else 235
     sh(f'input tap 380 {y}'); time.sleep(1.5); front(p); pid=sh(f'pidof {p}').split()[0]
-    if n==0: sh('input text construcao'); time.sleep(3); open(f'{out}.{k}.png','wb').write(subprocess.run(['adb','-s','R9QYA05XX0X','exec-out','screencap','-p'],capture_output=True).stdout); sh('input keyevent '+' '.join(['67']*10)); time.sleep(2)
+    if n==0: sh('input text construcao'); time.sleep(3); open(f'{out}.{k}.png','wb').write(subprocess.run(['adb','exec-out','screencap','-p'],capture_output=True).stdout); sh('input keyevent '+' '.join(['67']*10)); time.sleep(2)
     i0=ns(pid); time.sleep(2); i1=ns(pid); idle=[(b-a)/2e9 for a,b in zip(i0,i1)]
     for w in WORDS:
         a=ns(pid); t=time.time()

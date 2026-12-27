@@ -1,6 +1,9 @@
 {
   "name": "bloodify",
   "version": "1.0.0",
+  "description": "A music app in Blood Native and in React Native, measured on the same phone",
+  "license": "MIT",
+  "repository": "github:caionunespn/bloodify",
   "main": "index.js",
   "blood-native": {
     "engine": "auto"

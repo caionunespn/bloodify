@@ -2,5 +2,5 @@ node_modules/
 .expo/
 dist/
 
-# a pasta android fica: o widget foi escrito nela à mão
+# android/ stays in Git: the widget in it was written by hand
 /ios

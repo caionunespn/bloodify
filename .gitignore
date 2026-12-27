@@ -3,16 +3,20 @@ node_modules/
 dist/
 dist-web/
 Logs/
+.library-cache/
+.DS_Store
+*.apk
+*.aab
 
-# gerados pelo Blood
+# written by Blood Native's tools
 .blood/
 .blood-native/
 workspace.blood
 
-# a pasta android fica: o widget foi escrito nela à mão
+# android/ stays in Git: the widget in it was written by hand
 /ios
 
-# chaves
+# keys
 *.jks
 *.p8
 *.p12
@@ -20,7 +24,7 @@ workspace.blood
 *.mobileprovision
 .env*.local
 
-# material do post, com vídeo bruto
+# raw material of the article
 /post/
 
 __pycache__/

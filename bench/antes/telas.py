@@ -1,7 +1,7 @@
 # python bench.py rodadas saida.jsonl
 import subprocess,sys,time,re,json
 B,R='com.example.bloodify','com.example.bloodifyrn'
-def sh(c): return subprocess.run(['adb','-s','R9QYA05XX0X','shell',c],capture_output=True,timeout=40).stdout.decode('utf8','replace')
+def sh(c): return subprocess.run(['adb','shell',c],capture_output=True,timeout=40).stdout.decode('utf8','replace')
 def tap(x,y): sh(f'input tap {x} {y}')
 def front(p):
     if f' {p}/' not in sh('dumpsys window | grep mCurrentFocus'): raise SystemExit(f'{p} saiu da frente, teste parado')
@@ -45,7 +45,7 @@ def run(kind,n,out):
     tap(250,1332); time.sleep(5); res.append(measure(p,'player video'))
     tap(330,290); time.sleep(2); res.append(measure(p,'player vinil'))
     res.append(dict(cena='memoria',mb=int(re.search(r'TOTAL PSS:\s+(\d+)',sh(f'dumpsys meminfo {p}'))[1])/1024))
-    if n==0: open(out+f'.{kind}.png','wb').write(subprocess.run(['adb','-s','R9QYA05XX0X','exec-out','screencap','-p'],capture_output=True).stdout)
+    if n==0: open(out+f'.{kind}.png','wb').write(subprocess.run(['adb','exec-out','screencap','-p'],capture_output=True).stdout)
     for r in res: open(out,'a').write(json.dumps(dict(app=kind,rodada=n,**r))+'\n')
     sh(f'am force-stop {p}')
 kinds=['blood','rn-nativo','rn-quadros']

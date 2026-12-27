@@ -1,4 +1,5 @@
 Package {
     name: "app"
+    version: "1.0.0"
     deps: [Dep { name: "native", source: .Path { path: "../.blood-native/native" } }]
 }
