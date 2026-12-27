@@ -17,7 +17,7 @@ O Bloodify é um app de música escrito em [Blood](https://blood-lang.org), uma 
 
 ## O exame de sangue
 
-Builds de release num Samsung Galaxy A07, React Native 0.88.2, dezembro de 2026. Medianas de 8 a 10 rodadas. O Blood Native é o branch `main` de 25 de dezembro, mais novo que a 0.2.1 do npm, e vem em `vendor/`.
+Builds de release num Samsung Galaxy A07, React Native 0.88.2, dezembro de 2026. Medianas de 8 a 10 rodadas. O Blood Native é o branch `main` de 25 de dezembro.
 
 <p align="center"><img src="docs/numeros.pt-BR.svg" alt="Gráficos de barras: busca, tempo até a lista nova, player animado e abertura, também na tabela abaixo" width="100%"></p>
 
@@ -65,7 +65,9 @@ Blood Native à esquerda, React Native à direita. Na busca, os dois digitam a m
 
 ## Como rodar
 
-Precisa do [Blood](https://blood-lang.org) 0.0.23, do Node 22.13 ou mais novo e do NDK do Android Studio.
+Precisa do [Blood 0.0.23](https://github.com/anomalyco/blood/releases/tag/v0.0.23), do Node 22.13 ou mais novo e do NDK do Android Studio. Tem que ser a 0.0.23: as versões mais novas do Blood recusam o projeto.
+
+O Blood Native vem em `vendor/`, então não há mais nada para instalar. É o mesmo build que foi medido. A versão mais nova no npm, a 0.2.2, ainda não tem o suporte a Windows da `main`, e o Bloodify não compila com ela no Windows.
 
 ```sh
 npm install
