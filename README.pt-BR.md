@@ -1,10 +1,10 @@
 <p align="center"><img src="docs/capa.jpg" alt="Bloodify: o player de vinil e a tela inicial" width="100%"></p>
 
 <p align="center">
-  <a href="https://blood-lang.org"><img src="https://img.shields.io/badge/Blood-0.0.23-d11a35?style=flat-square&labelColor=14090c" alt="Blood 0.0.23"></a>
-  <a href="https://github.com/erkamyaman/blood-native"><img src="https://img.shields.io/badge/Blood_Native-main_(25%2F12)-d11a35?style=flat-square&labelColor=14090c" alt="Blood Native, branch main de 25 de dezembro"></a>
-  <img src="https://img.shields.io/badge/Expo-58-8b909c?style=flat-square&labelColor=14090c" alt="Expo 58">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/Licen%C3%A7a-MIT-8b909c?style=flat-square&labelColor=14090c" alt="Licença MIT"></a>
+  <a href="https://blood-lang.org"><img src="docs/selos/blood.svg" alt="Blood 0.0.23"></a>
+  <a href="https://github.com/erkamyaman/blood-native"><img src="docs/selos/blood-native.pt-BR.svg" alt="Blood Native, branch main de 25 de dezembro"></a>
+  <img src="docs/selos/expo.svg" alt="Expo 58">
+  <a href="LICENSE"><img src="docs/selos/license.pt-BR.svg" alt="Licença MIT"></a>
 </p>
 
 <p align="center"><a href="https://caionunes.vercel.app/blog/blood-native-react-native"><img src="docs/artigo.pt-BR.svg" alt="Leia o artigo: Blood Native x React Native, o exame de sangue" height="48"></a></p>
