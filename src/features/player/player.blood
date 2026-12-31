@@ -6,27 +6,24 @@ priv const LYRIC_ROW_H: f32 = 38.0
 
 pub fn player_page(s: State, mut v: native.View<Msg>, p: Palette, track: Track) {
     let pt = s.lang_pt
-    let top = v.env.top + 10.0
-    let bottom = v.env.bottom + 22.0
-    let stage_w = clamp_f32(v.env.width - 40.0, 260.0, 360.0)
-    let sleeve = clamp_f32(stage_w * 0.64, 192.0, 232.0)
+    let is_land = v.env.width > v.env.height && v.env.height < 520.0
+    let top = if is_land { 10.0 } else { v.env.top + 10.0 }
+    let bottom = v.env.bottom + (if is_land { 12.0 } else { 22.0 })
+    let pad_l = v.env.left + 20.0
+    let pad_r = v.env.right + 20.0
+    let safe_w = clamp_f32(v.env.width - pad_l - pad_r, 260.0, 1200.0)
+
+    let stage_w = if is_land { clamp_f32(safe_w * 0.44, 200.0, 340.0) } else { clamp_f32(safe_w, 260.0, 360.0) }
+    let sleeve = if is_land { clamp_f32(v.env.height - 140.0, 118.0, 184.0) } else { clamp_f32(stage_w * 0.64, 192.0, 232.0) }
     let disc = sleeve * 0.94
-    let full_cover = clamp_f32(stage_w * 0.86, 250.0, 308.0)
-    let stage_h = if s.player_mode == 0 { sleeve + 24.0 } else { full_cover + 12.0 }
+    let full_cover = if is_land { clamp_f32(v.env.height - 130.0, 130.0, 200.0) } else { clamp_f32(stage_w * 0.86, 250.0, 308.0) }
+    let stage_h = if s.player_mode == 0 { sleeve + (if is_land { 12.0 } else { 24.0 }) } else { full_cover + 12.0 }
 
     let has_canvas = !track.canvas.is_empty() && !s.canvas_missing
     let is_canvas = s.player_mode == 3 && has_canvas
-    let seg_w: f32 = if has_canvas { 52.0 } else { 56.0 }
-    let seg_idx: f32 = if has_canvas {
-        if s.player_mode == 3 { 0.0 } else if s.player_mode == 0 { 1.0 } else if s.player_mode == 1 { 2.0 } else { 3.0 }
-    } else {
-        if s.player_mode == 0 { 0.0 } else if s.player_mode == 1 { 1.0 } else { 2.0 }
-    }
-
     let engaged = v.spring("arm", if s.playing { 1.0 } else { 0.0 }, native.SMOOTH)
     let drag_x = v.spring_held("deck_x", s.deck_x, 0.0, native.SNAPPY)
     let heart_pop = v.spring("heart_pop", if s.is_liked(track.id) { 1.12 } else { 1.0 }, native.BOUNCY)
-    let mode_slide = v.spring("mode_slide", seg_idx, native.Motion { stiffness: 360.0, damping: 29.0 })
     // A moving spring draws every frame, so the record only turns where it is seen
     let smooth_angle = if s.player_mode == 0 { v.spring("vinyl_spin", s.angle, native.Motion { stiffness: 110.0, damping: 21.0 }) } else { s.angle }
     let smooth_beat = v.spring("beat_flow", s.beat, native.Motion { stiffness: 85.0, damping: 18.0 })
@@ -65,17 +62,17 @@ pub fn player_page(s: State, mut v: native.View<Msg>, p: Palette, track: Track) 
                 right: 0.0
                 top: 0.0
                 bottom: 0.0
-                background: PAPER.fade(0.24)
+                background: PAPER.fade(0.14)
             })
-            // Top subtle scrim for pills legibility
+            // Smooth top gradient scrim: background MUST stay transparent (0.0) so K_BACKGROUND_COLOR doesn't paint a solid box!
             v.space("cv_top_scrim", native.Style {
                 position: .Absolute
                 left: 0.0
                 right: 0.0
                 top: 0.0
-                height: 150.0
+                height: if is_land { 110.0 } else { 190.0 }
                 background: PAPER.fade(0.0)
-                gradient_to: PAPER.fade(0.62)
+                gradient_to: PAPER.fade(0.68)
                 gradient_angle: 0.0
             })
             // Bottom Spotify Canvas gradient scrim protecting title, waveform, and controls
@@ -84,7 +81,7 @@ pub fn player_page(s: State, mut v: native.View<Msg>, p: Palette, track: Track) 
                 left: 0.0
                 right: 0.0
                 bottom: 0.0
-                height: 410.0
+                height: if is_land { 210.0 } else { 410.0 }
                 background: PAPER.fade(0.0)
                 gradient_to: PAPER.fade(0.95)
                 gradient_angle: 180.0
@@ -95,7 +92,7 @@ pub fn player_page(s: State, mut v: native.View<Msg>, p: Palette, track: Track) 
                 left: 0.0
                 right: 0.0
                 top: 0.0
-                height: 480.0
+                height: if is_land { v.env.height } else { 480.0 }
                 overflow: .Hidden
             }) { v =>
                 if !track.cover.is_empty() {
@@ -104,7 +101,7 @@ pub fn player_page(s: State, mut v: native.View<Msg>, p: Palette, track: Track) 
                         left: -16.0
                         top: -20.0
                         width: v.env.width + 32.0
-                        height: 500.0
+                        height: if is_land { v.env.height + 40.0 } else { 500.0 }
                         opacity: if s.player_mode == 2 { 0.16 } else { 0.30 }
                     })
                 }
@@ -113,7 +110,7 @@ pub fn player_page(s: State, mut v: native.View<Msg>, p: Palette, track: Track) 
                     left: 0.0
                     right: 0.0
                     top: 0.0
-                    height: 480.0
+                    height: if is_land { v.env.height } else { 480.0 }
                     background: p.bg_top.fade(0.42)
                     gradient_to: PAPER
                     gradient_angle: 180.0
@@ -125,360 +122,365 @@ pub fn player_page(s: State, mut v: native.View<Msg>, p: Palette, track: Track) 
             flex: 1.0
             padding_top: top
             padding_bottom: bottom
-            padding_x: 20.0
+            padding_left: pad_l
+            padding_right: pad_r
             justify: .Between
         }) { v =>
-            // Top bar: Dismiss + 3-way Vinyl / Cover / Lyrics switcher + Sound Deck
-            v.row("top_bar", native.Style { align: .Center, justify: .Between }) { v =>
-                v.col("close_player", native.Style {
-                    width: 36.0
-                    height: 36.0
-                    align: .Center
-                    justify: .Center
-                    press_scale: 0.92
-                    ..glass_pill(p, false)
-                }) { v =>
-                    v.on_press(.OpenPlayer(false))
-                    v.label(tr(pt, "Minimize player", "Minimizar player"))
-                    ico_down(mut v, "dn", 20.0, p.ink)
-                }
-
-                v.row("mode_pill", native.Style {
-                    height: 34.0
-                    padding: 3.0
-                    align: .Center
-                    ..glass_pill(p, false)
-                }) { v =>
-                    v.space("mode_thumb", native.Style {
-                        position: .Absolute
-                        left: 3.0 + mode_slide * seg_w
-                        top: 3.0
-                        width: seg_w
-                        height: 26.0
-                        radius: 13.0
-                        background: BLOOD
-                        gradient_to: BLOOD_DEEP
-                        gradient_angle: 140.0
-                    })
-                    if has_canvas {
-                        mode_tab(mut v, p, "m_canvas", "Canvas", 3, is_canvas, seg_w)
+            // Top bar + Rubro mode tabs (single compact row in landscape; stacked in portrait)
+            if is_land {
+                v.row("top_bar", native.Style { align: .Center, justify: .Between, gap: 12.0 }) { v =>
+                    rubro.icon_button(mut v, "close_player", .Down, tr(pt, "Minimize player", "Minimizar player"), .OpenPlayer(false))
+                    v.col("tabs_wrap", native.Style { flex: 1.0 }) { v =>
+                        player_mode_tabs(s, mut v, pt, has_canvas)
                     }
-                    mode_tab(mut v, p, "m_vinyl", tr(pt, "Vinyl", "Vinil"), 0, s.player_mode == 0, seg_w)
-                    mode_tab(mut v, p, "m_cover", tr(pt, "Cover", "Capa"), 1, s.player_mode == 1, seg_w)
-                    mode_tab(mut v, p, "m_lyric", tr(pt, "Lyrics", "Letra"), 2, s.player_mode == 2, seg_w)
-                }
-
-                v.col("deck_btn", native.Style {
-                    width: 36.0
-                    height: 36.0
-                    align: .Center
-                    justify: .Center
-                    press_scale: 0.92
-                    ..glass_pill(p, s.deck_open)
-                }) { v =>
-                    v.on_press(.OpenDeck(true))
-                    v.label(tr(pt, "Sound Deck", "Mesa de som"))
-                    ico_sliders(mut v, "s_ico", 16.0, p.ink)
-                }
-            }
-
-            // Playlist Queue Pill (ONLY when playing from a playlist!)
-            if has_playlist {
-                let pl = s.playlists[s.active_playlist.to_u64()]
-                let tracks_word = tr(pt, "tracks", "faixas")
-                v.row("pl_ctx_wrap", native.Style { justify: .Center, margin_top: 10.0 }) { v =>
-                    v.row("pl_ctx_pill", native.Style {
-                        height: 30.0
-                        padding_x: 12.0
-                        align: .Center
-                        gap: 7.0
-                        press_scale: 0.95
-                        ..glass_pill(p, false)
-                    }) { v =>
-                        v.on_press(.OpenQueue(true))
-                        ico_queue(mut v, "qi", 14.0, BLOOD_BRIGHT)
-                        v.text("qt", "${playlist_title(pt, pl)} · ${pl.items.len()} $tracks_word", native.Style {
-                            font_size: 12.0
-                            weight: .Semibold
-                            color: p.ink
-                        })
+                    if has_playlist {
+                        let pl = s.playlists[s.active_playlist.to_u64()]
+                        rubro.chip(mut v, "pl_ctx_pill", "${playlist_title(pt, pl)} · ${pl.items.len()}", s.queue_open, .OpenQueue(true))
                     }
+                    rubro.icon_button(mut v, "deck_btn", .Settings, tr(pt, "Sound Deck", "Mesa de som"), .OpenDeck(true))
                 }
-            } else if s.show_hud {
-                v.row("hud_row", native.Style { justify: .Center, margin_top: 10.0 }) { v =>
-                    v.row("hud_pill", native.Style {
-                        padding_x: 12.0
-                        height: 26.0
-                        align: .Center
-                        gap: 6.0
-                        ..glass_pill(p, true)
-                    }) { v =>
-                        v.on_press(.OpenDeck(true))
-                        v.text("hud_txt", "ENGINE ${s.engine_name} · ${s.engine_steps} STEPS", native.Style {
-                            font: .Mono
-                            font_size: 10.0
-                            weight: .Semibold
-                            color: native.WHITE
-                            tabular: true
-                        })
-                    }
-                }
-            }
-
-            // Hero Stage: Canvas open window (3) / Vinyl (0) / Cover (1) / Clean Synced Lyrics (2)
-            if is_canvas {
-                v.col("canvas_stage", native.Style { flex: 1.0, align: .Center, justify: .Center }) { v =>
-                    v.on_drag { d => .DragDeck(d) }
-                }
-            } else if s.player_mode == 2 {
-                lyrics_stage(s, mut v, p, track, stage_w, full_cover + 24.0, active_idx)
             } else {
-                v.col("stage", native.Style {
-                    height: stage_h
-                    align: .Center
-                    justify: .Center
-                }) { v =>
-                    v.on_drag { d => .DragDeck(d) }
-                    v.col("deck_body", native.Style {
-                        width: stage_w
-                        height: stage_h - 8.0
-                        align: .Center
-                        justify: .Center
-                        move_x: drag_x
-                        rotate: drag_x * 0.032
-                    }) { v =>
-                        if s.player_mode == 0 {
-                            let pair_w = clamp_f32(sleeve + disc * 0.56, 274.0, stage_w)
-                            v.col("lp_pair", native.Style { width: pair_w, height: sleeve, justify: .Center }) { v =>
-                                v.col("vinyl_wrap", native.Style {
-                                    position: .Absolute
-                                    right: 4.0
-                                    top: (sleeve - disc) * 0.5
-                                    width: disc
-                                    height: disc
-                                }) { v =>
-                                    vinyl_disc_svg(mut v, "vinyl", disc, smooth_angle, p, track.cover)
-                                }
-                                v.col("sleeve", native.Style {
-                                    position: .Absolute
-                                    left: 0.0
-                                    top: 0.0
-                                    width: sleeve
-                                    height: sleeve
-                                    radius: 14.0
-                                    overflow: .Hidden
-                                    background: CARD_DARK
-                                    shadow_y: 16.0
-                                    shadow_blur: 28.0
-                                    shadow_color: PAPER.fade(0.85)
-                                }) { v =>
-                                    if !track.cover.is_empty() {
-                                        v.image("art", track.cover, .Cover, native.Style { width: sleeve, height: sleeve })
-                                    }
-                                    v.space("spine", native.Style {
-                                        position: .Absolute
-                                        left: 0.0
-                                        top: 0.0
-                                        bottom: 0.0
-                                        width: 6.0
-                                        background: INK.fade(0.20)
-                                        gradient_to: PAPER.fade(0.0)
-                                        gradient_angle: 90.0
-                                    })
-                                }
-                                tonearm_svg(mut v, "tonearm", engaged)
-                            }
+                v.col("top_head", native.Style { gap: 4.0 }) { v =>
+                    v.row("top_bar", native.Style { align: .Center, justify: .Between }) { v =>
+                        rubro.icon_button(mut v, "close_player", .Down, tr(pt, "Minimize player", "Minimizar player"), .OpenPlayer(false))
+
+                        if has_playlist {
+                            let pl = s.playlists[s.active_playlist.to_u64()]
+                            rubro.chip(mut v, "pl_ctx_pill", "${playlist_title(pt, pl)} · ${pl.items.len()}", s.queue_open, .OpenQueue(true))
+                        } else if s.show_hud {
+                            rubro.badge(mut v, "hud_pill", "${s.engine_name} · ${s.engine_steps} STEPS", .Danger)
                         } else {
-                            v.col("cover_frame", native.Style {
-                                width: full_cover
-                                height: full_cover
-                                radius: 18.0
-                                overflow: .Hidden
-                                background: CARD_DARK
-                                shadow_y: 18.0
-                                shadow_blur: 32.0
-                                shadow_color: PAPER.fade(0.82)
-                                scale: cover_scale
-                            }) { v =>
-                                if !track.cover.is_empty() {
-                                    v.image("art", track.cover, .Cover, native.Style { width: full_cover, height: full_cover })
-                                }
-                            }
+                            v.text("now_lbl", tr(pt, "NOW PLAYING", "TOCANDO AGORA"), native.Style {
+                                font: .Mono
+                                font_size: 11.0
+                                weight: .Semibold
+                                letter_spacing: 1.2
+                                color: p.soft
+                            })
+                        }
+
+                        rubro.icon_button(mut v, "deck_btn", .Settings, tr(pt, "Sound Deck", "Mesa de som"), .OpenDeck(true))
+                    }
+                    player_mode_tabs(s, mut v, pt, has_canvas)
+                }
+            }
+
+            if is_land && !is_canvas {
+                // Landscape side-by-side layout: stage (Vinyl / Cover / Lyrics) on the left, controls on the right!
+                v.row("land_split", native.Style { flex: 1.0, align: .Center, gap: 22.0 }) { v =>
+                    v.col("land_left", native.Style { width: stage_w, align: .Center, justify: .Center }) { v =>
+                        if s.player_mode == 2 {
+                            let lyr_h = clamp_f32(v.env.height - 96.0, 140.0, 250.0)
+                            lyrics_stage(s, mut v, p, track, stage_w, lyr_h, active_idx)
+                        } else {
+                            visual_stage(s, mut v, p, track, stage_w, stage_h, sleeve, disc, full_cover, drag_x, smooth_angle, engaged, cover_scale)
                         }
                     }
-                }
-            }
-
-            // Track Identity + Live Lyric Peek
-            v.col("meta_wrap", native.Style { gap: 8.0 }) { v =>
-                v.row("meta_row", native.Style { align: .Center, justify: .Between, gap: 12.0 }) { v =>
-                    v.col("meta_txt", native.Style { flex: 1.0, gap: 2.0 }) { v =>
-                        v.lines("title", track.title, 2, native.Style {
-                            font: p.anton
-                            font_size: 28.0
-                            line_height: 32.0
-                            letter_spacing: 0.2
-                            color: p.ink
-                        })
-                        v.lines("artist", "${track.artist} · ${track.album}", 1, native.Style {
-                            font_size: 13.0
-                            line_height: 18.0
-                            weight: .Medium
-                            color: p.soft
-                        })
-                    }
-                    v.col("like_btn", native.Style {
-                        width: 42.0
-                        height: 42.0
-                        align: .Center
-                        justify: .Center
-                        scale: heart_pop
-                        press_scale: 0.92
-                        ..glass_pill(p, s.is_liked(track.id))
-                    }) { v =>
-                        v.on_press(.ToggleLike(track.id))
-                        v.label(tr(pt, "Like track", "Curtir faixa"))
-                        let liked = s.is_liked(track.id)
-                        ico_heart(mut v, "h", 19.0, if liked { native.WHITE } else { p.ink }, liked)
+                    v.col("land_right", native.Style { flex: 1.0, justify: .Center, gap: 10.0 }) { v =>
+                        let ctrl_w = clamp_f32(safe_w - stage_w - 22.0, 200.0, 620.0)
+                        track_meta_block(s, mut v, p, track, active_line, heart_pop, true)
+                        waveform_scrubber(s, mut v, p, track, smooth_beat, ctrl_w, true)
+                        transport_row(s, mut v, p, play_scale, true)
                     }
                 }
-
-                if s.player_mode != 2 {
-                    let preview_txt = if !active_line.is_empty() {
-                        active_line
-                    } else if s.lyrics_loading {
-                        tr(pt, "Loading lyrics...", "Carregando letra...")
-                    } else if !s.lyrics.is_empty() {
-                        s.lyrics[0].text.clone()
-                    } else {
-                        tr(pt, "Tap to view lyrics", "Toque para ver a letra")
+            } else {
+                // Portrait layout OR Landscape full-bleed Canvas layout
+                if is_canvas {
+                    v.col("canvas_stage", native.Style { flex: 1.0, align: .Center, justify: .Center }) { v =>
+                        v.on_drag { d => .DragDeck(d) }
                     }
-                    v.row("lyric_peek", native.Style {
-                        height: 24.0
-                        align: .Center
-                        gap: 8.0
-                        press_opacity: 0.65
-                    }) { v =>
-                        v.on_press(.SetPlayerMode(2))
-                        v.space("lp_bar", native.Style { width: 3.0, height: 14.0, radius: 1.5, background: BLOOD })
-                        v.lines("lp_txt", preview_txt, 1, native.Style {
-                            flex: 1.0
-                            font_size: 13.0
-                            weight: .Medium
-                            color: if !active_line.is_empty() { BLOOD_BRIGHT.mix(p.ink, 0.55) } else { p.soft }
-                        })
-                    }
-                }
-            }
-
-            // Clean Waveform Scrubber (NO -5s / +5s clutter!)
-            waveform_scrubber(s, mut v, p, track, smooth_beat)
-
-            // Clean Transport Controls with 3-state Shuffle -> Loop Track -> Off button!
-            v.row("transport", native.Style {
-                height: 64.0
-                padding_x: 4.0
-                align: .Center
-                justify: .Between
-            }) { v =>
-                v.col("mode_btn", native.Style {
-                    width: 44.0
-                    height: 44.0
-                    radius: 22.0
-                    align: .Center
-                    justify: .Center
-                    gap: 3.0
-                    press_scale: 0.90
-                }) { v =>
-                    v.on_press(.CyclePlayMode)
-                    v.label(if s.play_mode == 2 {
-                        tr(pt, "Loop track on", "Repetir faixa ativo")
-                    } else if s.play_mode == 1 {
-                        tr(pt, "Shuffle on", "Aleatório ativo")
-                    } else {
-                        tr(pt, "Shuffle or loop", "Aleatório ou repetir")
-                    })
-                    if s.play_mode == 2 {
-                        ico_repeat_one(mut v, "i", 21.0, BLOOD_BRIGHT)
-                    } else {
-                        ico_shuffle(mut v, "i", 20.0, if s.play_mode == 1 { BLOOD_BRIGHT } else { p.soft })
-                    }
-                    if s.play_mode > 0 {
-                        v.space("dot", native.Style { width: 4.0, height: 4.0, radius: 2.0, background: BLOOD_BRIGHT })
-                    }
+                } else if s.player_mode == 2 {
+                    lyrics_stage(s, mut v, p, track, stage_w, full_cover + 24.0, active_idx)
+                } else {
+                    visual_stage(s, mut v, p, track, stage_w, stage_h, sleeve, disc, full_cover, drag_x, smooth_angle, engaged, cover_scale)
                 }
 
-                v.col("prev", native.Style {
-                    width: 48.0
-                    height: 48.0
-                    radius: 24.0
-                    align: .Center
-                    justify: .Center
-                    press_scale: 0.90
-                }) { v =>
-                    v.on_press(.Prev)
-                    v.label(tr(pt, "Previous track", "Faixa anterior"))
-                    ico_prev(mut v, "i", 26.0, p.ink)
-                }
-
-                v.col("play", native.Style {
-                    width: 64.0
-                    height: 64.0
-                    radius: 32.0
-                    align: .Center
-                    justify: .Center
-                    background: BLOOD
-                    scale: play_scale
-                    press_scale: 0.92
-                }) { v =>
-                    v.on_press(.TogglePlay)
-                    v.label(if s.playing { tr(pt, "Pause", "Pausar") } else { tr(pt, "Play", "Tocar") })
-                    if s.playing {
-                        ico_pause(mut v, "i", 26.0, native.WHITE)
-                    } else {
-                        ico_play(mut v, "i", 27.0, native.WHITE)
-                    }
-                }
-
-                v.col("next", native.Style {
-                    width: 48.0
-                    height: 48.0
-                    radius: 24.0
-                    align: .Center
-                    justify: .Center
-                    press_scale: 0.90
-                }) { v =>
-                    v.on_press(.Next)
-                    v.label(tr(pt, "Next track", "Próxima faixa"))
-                    ico_next(mut v, "i", 26.0, p.ink)
-                }
-
-                v.col("snd_btn", native.Style {
-                    width: 44.0
-                    height: 44.0
-                    radius: 22.0
-                    align: .Center
-                    justify: .Center
-                    press_scale: 0.90
-                    background: if s.audio_on { BLOOD.fade(0.22) } else { native.CLEAR }
-                }) { v =>
-                    v.on_press(.ToggleAudio)
-                    v.label(tr(pt, "Toggle audio", "Alternar áudio"))
-                    ico_volume(mut v, "vol", 20.0, if s.audio_on { BLOOD_BRIGHT } else { p.soft }, s.audio_on)
+                v.col("bottom_controls", native.Style { gap: if is_land { 6.0 } else { 12.0 } }) { v =>
+                    track_meta_block(s, mut v, p, track, active_line, heart_pop, is_land)
+                    waveform_scrubber(s, mut v, p, track, smooth_beat, safe_w, is_land)
+                    transport_row(s, mut v, p, play_scale, is_land)
                 }
             }
         }
     }
 }
 
-priv fn mode_tab(mut v: native.View<Msg>, p: Palette, key: str, label: str, mode: u64, active: bool, w: f32) {
-    v.col(key, native.Style { width: w, height: 26.0, align: .Center, justify: .Center, press_opacity: 0.72 }) { v =>
-        v.on_press(.SetPlayerMode(mode))
-        v.text("lbl", label, native.Style {
-            font_size: 11.5
-            weight: if active { .Bold } else { .Medium }
-            color: if active { native.WHITE } else { p.soft }
-        })
+priv fn player_mode_tabs(s: State, mut v: native.View<Msg>, pt: bool, has_canvas: bool) {
+    if has_canvas {
+        let tab_open: u64 = if s.player_mode == 3 { 0 } else if s.player_mode == 0 { 1 } else if s.player_mode == 1 { 2 } else { 3 }
+        rubro.tabs(
+            mut v,
+            "mode_tabs",
+            ["Canvas", tr(pt, "Vinyl", "Vinil"), tr(pt, "Cover", "Capa"), tr(pt, "Lyrics", "Letra")],
+            tab_open,
+            { i => .SetPlayerMode(if i == 0 { 3 } else { i - 1 }) },
+        )
+    } else {
+        let tab_open: u64 = if s.player_mode < 3 { s.player_mode } else { 0 }
+        rubro.tabs(
+            mut v,
+            "mode_tabs",
+            [tr(pt, "Vinyl", "Vinil"), tr(pt, "Cover", "Capa"), tr(pt, "Lyrics", "Letra")],
+            tab_open,
+            { i => .SetPlayerMode(i) },
+        )
+    }
+}
+
+priv fn visual_stage(
+    s: State,
+    mut v: native.View<Msg>,
+    p: Palette,
+    track: Track,
+    stage_w: f32,
+    stage_h: f32,
+    sleeve: f32,
+    disc: f32,
+    full_cover: f32,
+    drag_x: f32,
+    smooth_angle: f32,
+    engaged: f32,
+    cover_scale: f32,
+) {
+    v.col("stage", native.Style {
+        height: stage_h
+        align: .Center
+        justify: .Center
+    }) { v =>
+        v.on_drag { d => .DragDeck(d) }
+        v.col("deck_body", native.Style {
+            width: stage_w
+            height: stage_h - 8.0
+            align: .Center
+            justify: .Center
+            move_x: drag_x
+            rotate: drag_x * 0.032
+        }) { v =>
+            if s.player_mode == 0 {
+                let pair_w = clamp_f32(sleeve + disc * 0.56, 176.0, stage_w)
+                v.col("lp_pair", native.Style { width: pair_w, height: sleeve, justify: .Center }) { v =>
+                    v.col("vinyl_wrap", native.Style {
+                        position: .Absolute
+                        right: 4.0
+                        top: (sleeve - disc) * 0.5
+                        width: disc
+                        height: disc
+                    }) { v =>
+                        vinyl_disc_svg(mut v, "vinyl", disc, smooth_angle, p, track.cover)
+                    }
+                    v.col("sleeve", native.Style {
+                        position: .Absolute
+                        left: 0.0
+                        top: 0.0
+                        width: sleeve
+                        height: sleeve
+                        radius: 14.0
+                        overflow: .Hidden
+                        background: CARD_DARK
+                        shadow_y: 16.0
+                        shadow_blur: 28.0
+                        shadow_color: PAPER.fade(0.85)
+                    }) { v =>
+                        if !track.cover.is_empty() {
+                            v.image("art", track.cover, .Cover, native.Style { width: sleeve, height: sleeve })
+                        }
+                        v.space("spine", native.Style {
+                            position: .Absolute
+                            left: 0.0
+                            top: 0.0
+                            bottom: 0.0
+                            width: 6.0
+                            background: INK.fade(0.20)
+                            gradient_to: PAPER.fade(0.01)
+                            gradient_angle: 90.0
+                        })
+                    }
+                    tonearm_svg(mut v, "tonearm", engaged)
+                }
+            } else {
+                v.col("cover_frame", native.Style {
+                    width: full_cover
+                    height: full_cover
+                    radius: 18.0
+                    overflow: .Hidden
+                    background: CARD_DARK
+                    shadow_y: 18.0
+                    shadow_blur: 32.0
+                    shadow_color: PAPER.fade(0.82)
+                    scale: cover_scale
+                }) { v =>
+                    if !track.cover.is_empty() {
+                        v.image("art", track.cover, .Cover, native.Style { width: full_cover, height: full_cover })
+                    }
+                }
+            }
+        }
+    }
+}
+
+priv fn track_meta_block(s: State, mut v: native.View<Msg>, p: Palette, track: Track, active_line: str, heart_pop: f32, compact: bool) {
+    let pt = s.lang_pt
+    v.col("meta_wrap", native.Style { gap: if compact { 4.0 } else { 8.0 } }) { v =>
+        v.row("meta_row", native.Style { align: .Center, justify: .Between, gap: 12.0 }) { v =>
+            v.col("meta_txt", native.Style { flex: 1.0, gap: 2.0 }) { v =>
+                v.lines("title", track.title, if compact { 1 } else { 2 }, native.Style {
+                    font: p.anton
+                    font_size: if compact { 23.0 } else { 28.0 }
+                    line_height: if compact { 26.0 } else { 32.0 }
+                    letter_spacing: 0.2
+                    color: p.ink
+                })
+                v.lines("artist", "${track.artist} · ${track.album}", 1, native.Style {
+                    font_size: if compact { 12.0 } else { 13.0 }
+                    line_height: if compact { 16.0 } else { 18.0 }
+                    weight: .Medium
+                    color: p.soft
+                })
+            }
+            v.col("like_btn", native.Style {
+                width: if compact { 38.0 } else { 42.0 }
+                height: if compact { 38.0 } else { 42.0 }
+                align: .Center
+                justify: .Center
+                scale: heart_pop
+                press_scale: 0.92
+                ..glass_pill(p, s.is_liked(track.id))
+            }) { v =>
+                v.on_press(.ToggleLike(track.id))
+                v.label(tr(pt, "Like track", "Curtir faixa"))
+                let liked = s.is_liked(track.id)
+                if liked {
+                    ico_heart(mut v, "h", 19.0, native.WHITE, true)
+                } else {
+                    rubro.icon(mut v, "h", .Heart, 19.0, p.ink)
+                }
+            }
+        }
+
+        if s.player_mode != 2 && !compact {
+            let preview_txt = if !active_line.is_empty() {
+                active_line
+            } else if s.lyrics_loading {
+                tr(pt, "Loading lyrics...", "Carregando letra...")
+            } else if !s.lyrics.is_empty() {
+                s.lyrics[0].text.clone()
+            } else {
+                tr(pt, "Tap to view lyrics", "Toque para ver a letra")
+            }
+            v.row("lyric_peek", native.Style {
+                height: 24.0
+                align: .Center
+                gap: 8.0
+                press_opacity: 0.65
+            }) { v =>
+                v.on_press(.SetPlayerMode(2))
+                v.space("lp_bar", native.Style { width: 3.0, height: 14.0, radius: 1.5, background: BLOOD })
+                v.lines("lp_txt", preview_txt, 1, native.Style {
+                    flex: 1.0
+                    font_size: 13.0
+                    weight: .Medium
+                    color: if !active_line.is_empty() { BLOOD_BRIGHT.mix(p.ink, 0.55) } else { p.soft }
+                })
+            }
+        }
+    }
+}
+
+priv fn transport_row(s: State, mut v: native.View<Msg>, p: Palette, play_scale: f32, compact: bool) {
+    let pt = s.lang_pt
+    let row_h: f32 = if compact { 50.0 } else { 64.0 }
+    let play_sz: f32 = if compact { 50.0 } else { 64.0 }
+    v.row("transport", native.Style {
+        height: row_h
+        padding_x: 4.0
+        align: .Center
+        justify: .Between
+    }) { v =>
+        v.col("mode_btn", native.Style {
+            width: 44.0
+            height: 44.0
+            radius: 22.0
+            align: .Center
+            justify: .Center
+            gap: 3.0
+            press_scale: 0.90
+        }) { v =>
+            v.on_press(.CyclePlayMode)
+            v.label(if s.play_mode == 2 {
+                tr(pt, "Loop track on", "Repetir faixa ativo")
+            } else if s.play_mode == 1 {
+                tr(pt, "Shuffle on", "Aleatório ativo")
+            } else {
+                tr(pt, "Shuffle or loop", "Aleatório ou repetir")
+            })
+            if s.play_mode == 2 {
+                ico_repeat_one(mut v, "i", 21.0, BLOOD_BRIGHT)
+            } else {
+                ico_shuffle(mut v, "i", 20.0, if s.play_mode == 1 { BLOOD_BRIGHT } else { p.soft })
+            }
+            if s.play_mode > 0 {
+                v.space("dot", native.Style { width: 4.0, height: 4.0, radius: 2.0, background: BLOOD_BRIGHT })
+            }
+        }
+
+        v.col("prev", native.Style {
+            width: 48.0
+            height: 48.0
+            radius: 24.0
+            align: .Center
+            justify: .Center
+            press_scale: 0.90
+        }) { v =>
+            v.on_press(.Prev)
+            v.label(tr(pt, "Previous track", "Faixa anterior"))
+            ico_prev(mut v, "i", if compact { 23.0 } else { 26.0 }, p.ink)
+        }
+
+        v.col("play", native.Style {
+            width: play_sz
+            height: play_sz
+            radius: play_sz * 0.5
+            align: .Center
+            justify: .Center
+            background: BLOOD
+            scale: play_scale
+            press_scale: 0.92
+        }) { v =>
+            v.on_press(.TogglePlay)
+            v.label(if s.playing { tr(pt, "Pause", "Pausar") } else { tr(pt, "Play", "Tocar") })
+            if s.playing {
+                ico_pause(mut v, "i", if compact { 22.0 } else { 26.0 }, native.WHITE)
+            } else {
+                ico_play(mut v, "i", if compact { 23.0 } else { 27.0 }, native.WHITE)
+            }
+        }
+
+        v.col("next", native.Style {
+            width: 48.0
+            height: 48.0
+            radius: 24.0
+            align: .Center
+            justify: .Center
+            press_scale: 0.90
+        }) { v =>
+            v.on_press(.Next)
+            v.label(tr(pt, "Next track", "Próxima faixa"))
+            ico_next(mut v, "i", if compact { 23.0 } else { 26.0 }, p.ink)
+        }
+
+        v.col("snd_btn", native.Style {
+            width: 44.0
+            height: 44.0
+            radius: 22.0
+            align: .Center
+            justify: .Center
+            press_scale: 0.90
+            background: if s.audio_on { BLOOD.fade(0.22) } else { native.CLEAR }
+        }) { v =>
+            v.on_press(.ToggleAudio)
+            v.label(tr(pt, "Toggle audio", "Alternar áudio"))
+            ico_volume(mut v, "vol", 20.0, if s.audio_on { BLOOD_BRIGHT } else { p.soft }, s.audio_on)
+        }
     }
 }
 
@@ -500,15 +502,15 @@ priv fn lyrics_stage(s: State, mut v: native.View<Msg>, p: Palette, track: Track
         border_color: LINE
     }) { v =>
         if s.lyrics_loading {
-            v.col("lrc_wait", native.Style { flex: 1.0, align: .Center, justify: .Center, padding: 24.0, gap: 10.0 }) { v =>
-                ico_bloodify(mut v, "lb", 34.0)
-                v.text("lt", tr(pt, "Loading lyrics...", "Carregando letra..."), native.Style { font_size: 15.0, weight: .Semibold, color: p.ink })
-                v.text("ls", "${track.title} · ${track.artist}", native.Style { font_size: 12.0, color: p.soft, text_align: .Center })
+            v.col("lrc_wait_box", native.Style { flex: 1.0, justify: .Center, padding: 24.0 }) { v =>
+                rubro.skeletons(mut v, "lrc_wait", tr(pt, "Loading lyrics...", "Carregando letra...")) { v =>
+                    rubro.skeleton_text(mut v, "s1", 3)
+                    rubro.skeleton_text(mut v, "s2", 3)
+                }
             }
         } else if s.lyrics.is_empty() {
-            v.col("lrc_empty", native.Style { flex: 1.0, align: .Center, justify: .Center, padding: 28.0, gap: 10.0 }) { v =>
-                v.text("et", tr(pt, "INSTRUMENTAL", "INSTRUMENTAL"), native.Style { font: p.anton, font_size: 24.0, color: p.ink })
-                v.text("es", track.verse, native.Style { font_size: 14.0, line_height: 20.0, color: p.soft, text_align: .Center })
+            v.col("lrc_empty_box", native.Style { flex: 1.0, justify: .Center }) { v =>
+                rubro.empty(mut v, "lrc_empty", .Info, tr(pt, "INSTRUMENTAL", "INSTRUMENTAL"), track.verse) { _ => }
             }
         } else {
             let total = s.lyrics.len()
@@ -561,16 +563,16 @@ priv fn lyrics_stage(s: State, mut v: native.View<Msg>, p: Palette, track: Track
                 }
             }
 
-            // Seamless matching-color top & bottom fades (same exact card_bg RGB, zero visible seam!)
+            // Seamless matching-color top & bottom fades
             v.space("fade_top", native.Style {
                 position: .Absolute
                 left: 0.0
                 right: 0.0
                 top: 0.0
                 height: 36.0
-                background: card_bg
-                gradient_to: card_bg.fade(0.0)
-                gradient_angle: 180.0
+                background: card_bg.fade(0.0)
+                gradient_to: card_bg
+                gradient_angle: 0.0
             })
             v.space("fade_bot", native.Style {
                 position: .Absolute
@@ -586,19 +588,20 @@ priv fn lyrics_stage(s: State, mut v: native.View<Msg>, p: Palette, track: Track
     }
 }
 
-// Clean Living Waveform Scrubber (NO -5s / +5s buttons!)
-priv fn waveform_scrubber(s: State, mut v: native.View<Msg>, p: Palette, track: Track, smooth_beat: f32) {
-    let width = clamp_f32(v.env.width - 40.0, 220.0, 520.0)
+// Clean Living Waveform Scrubber (slender bars in both portrait & landscape!)
+priv fn waveform_scrubber(s: State, mut v: native.View<Msg>, p: Palette, track: Track, smooth_beat: f32, width: f32, compact: bool) {
     let dur = s.playable_duration()
     let frac = clamp_f32(s.position / dur, 0.0, 1.0)
-    let speed = (track.bpm.to_f32() / 96.0) * s.pitch
+    let speed = (track.bpm.to_f32() / 96.0) * s.pitch_rate()
     let phase = smooth_beat * speed
     let active_idx = (frac * (WAVE_BARS - 1).to_f32()).to_u64()
     let energy = v.spring("wave_energy", if s.playing { 1.0 } else { 0.0 }, native.SMOOTH)
+    let box_h: f32 = if compact { 32.0 } else { 48.0 }
+    let max_h: f32 = if compact { 28.0 } else { 44.0 }
 
-    v.col("wave_box", native.Style { gap: 8.0 }) { v =>
+    v.col("wave_box", native.Style { gap: if compact { 4.0 } else { 8.0 } }) { v =>
         v.row("wave_bars", native.Style {
-            height: 48.0
+            height: box_h
             align: .Center
             justify: .Between
             gap: 3.0
@@ -614,7 +617,7 @@ priv fn waveform_scrubber(s: State, mut v: native.View<Msg>, p: Palette, track: 
                 // The bars calm down behind the head, and the ones at rest cost no layout
                 let near = if played { clamp_f32(1.0 - (active_idx - i).to_f32() / 12.0, 0.0, 1.0) } else { 0.0 }
                 let pulse = 1.0 + (wave - 1.0) * energy * near
-                let h = clamp_f32(shape * curve * pulse * 42.0, 6.0, 44.0)
+                let h = clamp_f32(shape * curve * pulse * (max_h - 2.0), 5.0, max_h)
                 let is_head = i == active_idx
                 let color = if is_head {
                     p.ink
@@ -625,13 +628,14 @@ priv fn waveform_scrubber(s: State, mut v: native.View<Msg>, p: Palette, track: 
                 }
                 v.col("b$i", native.Style {
                     flex: 1.0
-                    height: 48.0
+                    height: box_h
                     align: .Center
                     justify: .Center
                 }) { v =>
                     v.on_press(.SeekTo(norm * dur))
                     v.space("bar", native.Style {
                         width_pct: 100.0
+                        max_width: 5.5
                         height: h
                         radius: 3.0
                         background: color
@@ -640,8 +644,8 @@ priv fn waveform_scrubber(s: State, mut v: native.View<Msg>, p: Palette, track: 
             }
         }
         v.row("times", native.Style { align: .Center, justify: .Between }) { v =>
-            v.text("cur", fmt_time(s.position.to_u64()), native.Style { font: .Mono, font_size: 12.0, color: p.soft, tabular: true })
-            v.text("tot", fmt_time(dur.to_u64()), native.Style { font: .Mono, font_size: 12.0, color: p.soft, tabular: true })
+            v.text("cur", fmt_time(s.position.to_u64()), native.Style { font: .Mono, font_size: 11.5, color: p.soft, tabular: true })
+            v.text("tot", fmt_time(dur.to_u64()), native.Style { font: .Mono, font_size: 11.5, color: p.soft, tabular: true })
         }
     }
 }

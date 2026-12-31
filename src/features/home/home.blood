@@ -3,14 +3,16 @@ namespace app
 pub fn home_page(s: State, mut v: native.View<Msg>, p: Palette, active: Track) {
     let pt = s.lang_pt
     let top = v.env.top + 12.0
+    let pad_l = v.env.left + 20.0
+    let pad_r = v.env.right + 20.0
     let bottom = v.env.bottom + 158.0
-    let full_w = clamp_f32(v.env.width - 40.0, 260.0, 600.0)
-    let half_w = clamp_f32((v.env.width - 50.0) * 0.5, 130.0, 280.0)
+    let full_w = clamp_f32(v.env.width - pad_l - pad_r, 260.0, 1200.0)
+    let half_w = clamp_f32((full_w - 12.0) * 0.5, 130.0, 320.0)
 
     v.scroll_with("home_scroll", native.Style { flex: 1.0, background: PAPER }, native.ScrollOptions { bars: false }) { v =>
         v.col("home_inner", native.Style { padding_top: top, padding_bottom: bottom, gap: 22.0 }) { v =>
             // Top Brand Header + Filter Chips
-            v.col("home_top", native.Style { padding_x: 20.0, gap: 12.0 }) { v =>
+            v.col("home_top", native.Style { padding_left: pad_l, padding_right: pad_r, gap: 12.0 }) { v =>
                 v.row("brand_bar", native.Style { align: .Center, justify: .Between }) { v =>
                     v.row("brand_l", native.Style { align: .Center, gap: 8.0 }) { v =>
                         ico_bloodify(mut v, "logo", 28.0)
@@ -30,21 +32,10 @@ pub fn home_page(s: State, mut v: native.View<Msg>, p: Palette, active: Track) {
                     }
                 }
 
-                v.strip("home_chips", native.Style { height: 34.0 }, native.ScrollOptions { bars: false }) { v =>
+                v.strip("home_chips", native.Style { height: 48.0 }, native.ScrollOptions { bars: false }) { v =>
                     v.row("c_row", native.Style { gap: 8.0, align: .Center }) { v =>
                         for i in 0..GENRES.len() {
-                            let on = s.home_filter == i
-                            v.col("hf$i", native.Style {
-                                height: 32.0
-                                padding_x: 14.0
-                                align: .Center
-                                justify: .Center
-                                press_scale: 0.95
-                                ..glass_pill(p, on)
-                            }) { v =>
-                                v.on_press(.SetHomeFilter(i))
-                                v.text("t", genre_label(pt, i), native.Style { font_size: 12.0, weight: .Semibold, color: if on { native.WHITE } else { p.soft } })
-                            }
+                            rubro.chip(mut v, "hf$i", genre_label(pt, i), s.home_filter == i, .SetHomeFilter(i))
                         }
                     }
                 }
@@ -52,7 +43,7 @@ pub fn home_page(s: State, mut v: native.View<Msg>, p: Palette, active: Track) {
 
             // Spotify 2x3 Quick-Pick Playlist Grid
             if s.playlists.len() >= 6 && s.tracks.len() >= FEATURED_COUNT {
-                v.col("quick_grid", native.Style { padding_x: 20.0, gap: 8.0 }) { v =>
+                v.col("quick_grid", native.Style { padding_left: pad_l, padding_right: pad_r, gap: 8.0 }) { v =>
                     v.row("qr0", native.Style { gap: 8.0 }) { v =>
                         quick_tile(s, mut v, p, 0)
                         quick_tile(s, mut v, p, 1)
@@ -70,7 +61,7 @@ pub fn home_page(s: State, mut v: native.View<Msg>, p: Palette, active: Track) {
 
             if s.home_filter > 0 && s.home_filter < GENRES.len() {
                 let target = GENRES[s.home_filter]
-                v.col("filt_sec", native.Style { padding_x: 20.0, gap: 12.0 }) { v =>
+                v.col("filt_sec", native.Style { padding_left: pad_l, padding_right: pad_r, gap: 12.0 }) { v =>
                     v.text("ft", genre_label(pt, s.home_filter), native.Style { font: p.anton, font_size: 28.0, line_height: 32.0, color: p.ink })
                     let shown: Vec<u64> = []
                     for i in 0..FEATURED_COUNT {
@@ -105,7 +96,7 @@ pub fn home_page(s: State, mut v: native.View<Msg>, p: Palette, active: Track) {
                 )
 
                 // Spotify-inspired "On Repeat" quick-play track list right on Home
-                v.col("hot_sec", native.Style { padding_x: 20.0, gap: 4.0 }) { v =>
+                v.col("hot_sec", native.Style { padding_left: pad_l, padding_right: pad_r, gap: 4.0 }) { v =>
                     v.text("hh", tr(pt, "On Repeat", "Não sai do seu fone"), native.Style { font: p.anton, font_size: 24.0, line_height: 28.0, color: p.ink, margin_bottom: 4.0 })
                     let hot_ids: [u64; 3] = [0, 2, 17]
                     for hi in 0..hot_ids.len() {
@@ -137,7 +128,12 @@ pub fn home_page(s: State, mut v: native.View<Msg>, p: Palette, active: Track) {
                             }
                             v.col("lk", native.Style { width: 36.0, height: 36.0, align: .Center, justify: .Center, press_scale: 0.88 }) { v =>
                                 v.on_press(.ToggleLike(ht.id))
-                                ico_heart(mut v, "h", 18.0, if liked { BLOOD } else { p.soft }, liked)
+                                v.label(tr(pt, "Like track", "Curtir faixa"))
+                                if liked {
+                                    ico_heart(mut v, "h", 18.0, BLOOD, true)
+                                } else {
+                                    rubro.icon(mut v, "h", .Heart, 18.0, p.soft)
+                                }
                             }
                         }
                     }
@@ -145,9 +141,9 @@ pub fn home_page(s: State, mut v: native.View<Msg>, p: Palette, active: Track) {
 
                 // Shelf 1: Curated Playlists
                 v.col("sh_pl", native.Style { gap: 10.0 }) { v =>
-                    v.text("h", tr(pt, "Curated Playlists", "Playlists Brasileiras"), native.Style { padding_x: 20.0, font: p.anton, font_size: 24.0, line_height: 28.0, color: p.ink })
+                    v.text("h", tr(pt, "Curated Playlists", "Playlists Brasileiras"), native.Style { padding_left: pad_l, padding_right: pad_r, font: p.anton, font_size: 24.0, line_height: 28.0, color: p.ink })
                     v.strip("pl_strip", native.Style { height: 184.0 }, native.ScrollOptions { bars: false }) { v =>
-                        v.row("pl_row", native.Style { padding_x: 20.0, gap: 12.0 }) { v =>
+                        v.row("pl_row", native.Style { padding_left: pad_l, padding_right: pad_r, gap: 12.0 }) { v =>
                             for i in 0..s.playlists.len() {
                                 let pl = s.playlists[i]
                                 let cov = s.tracks[pl.cover_idx].cover
@@ -200,7 +196,7 @@ pub fn home_page(s: State, mut v: native.View<Msg>, p: Palette, active: Track) {
                 // Album Spotlight Banner 3: Águas de Março
                 let spot_idx: u64 = 17
                 let spot = s.tracks[spot_idx]
-                v.col("spot_wrap", native.Style { padding_x: 20.0 }) { v =>
+                v.col("spot_wrap", native.Style { padding_left: pad_l, padding_right: pad_r }) { v =>
                     v.col("spot_card", native.Style {
                         height: 148.0
                         radius: 16.0
@@ -235,7 +231,7 @@ pub fn home_page(s: State, mut v: native.View<Msg>, p: Palette, active: Track) {
                                 radius: 18.0
                                 background: BLOOD
                             }) { v =>
-                                ico_play(mut v, "pi", 13.0, native.WHITE)
+                                rubro.icon(mut v, "pi", .Play, 14.0, native.WHITE)
                                 v.text("pl", tr(pt, "Play", "Tocar"), native.Style { font_size: 13.0, weight: .Semibold, color: native.WHITE })
                             }
                         }
@@ -263,7 +259,7 @@ priv fn editorial_banner(
     full_w: f32,
     action: Msg,
 ) {
-    v.col("${key}_wrap", native.Style { padding_x: 20.0 }) { v =>
+    v.col("${key}_wrap", native.Style { padding_left: v.env.left + 20.0, padding_right: v.env.right + 20.0 }) { v =>
         v.col(key, native.Style {
             height: 158.0
             radius: 16.0
@@ -299,7 +295,7 @@ priv fn editorial_banner(
                     background: BLOOD
                     align_self: .Start
                 }) { v =>
-                    ico_play(mut v, "pi", 12.0, native.WHITE)
+                    rubro.icon(mut v, "pi", .Play, 13.0, native.WHITE)
                     v.text("ct", cta, native.Style { font_size: 12.5, weight: .Bold, color: native.WHITE })
                 }
             }
@@ -329,10 +325,12 @@ priv fn quick_tile(s: State, mut v: native.View<Msg>, p: Palette, pl_idx: u64) {
 }
 
 priv fn track_shelf(s: State, mut v: native.View<Msg>, p: Palette, active: Track, key: str, heading: str, indices: Vec<u64>) {
+    let pad_l = v.env.left + 20.0
+    let pad_r = v.env.right + 20.0
     v.col(key, native.Style { gap: 10.0 }) { v =>
-        v.text("h", heading, native.Style { padding_x: 20.0, font: p.anton, font_size: 24.0, line_height: 28.0, color: p.ink })
+        v.text("h", heading, native.Style { padding_left: pad_l, padding_right: pad_r, font: p.anton, font_size: 24.0, line_height: 28.0, color: p.ink })
         v.strip("st", native.Style { height: 202.0 }, native.ScrollOptions { bars: false }) { v =>
-            v.row("rw", native.Style { padding_x: 20.0, gap: 12.0 }) { v =>
+            v.row("rw", native.Style { padding_left: pad_l, padding_right: pad_r, gap: 12.0 }) { v =>
                 for i in 0..indices.len() {
                     let idx = indices[i]
                     if idx < s.tracks.len() {

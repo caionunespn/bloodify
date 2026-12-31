@@ -1,0 +1,42 @@
+namespace app.rubro
+
+/// Tabs for two to four views of the same content. `open` is the place of the
+/// open one, from 0: `rubro.tabs(mut v, "view", ["Songs", "About"], s.view, { i => .View(i) })`.
+/// Titles that don't fit go on in the next line. For the tab bar of the app, use `v.tabs`.
+pub fn tabs<Msg>(mut v: native.View<Msg>, key: str, titles: Vec<str>, open: u64, send: |u64| -> Msg) {
+    tabs_with(mut v, key, titles, open, [], send)
+}
+
+/// Tabs of which some cannot be opened now: `disabled` holds their places.
+pub fn tabs_with<Msg>(mut v: native.View<Msg>, key: str, titles: Vec<str>, open: u64, disabled: Vec<u64>, send: |u64| -> Msg) {
+    let t = theme(v.env.dark)
+    let row = v.begin(key, native.V_VIEW, native.Style { dir: .Row, wrap: true })
+    defer v.close()
+    // `v.role` of Blood Native 0.2.2 has neither of the two roles.
+    v.set_str(row, native.K_ACCESSIBILITY_ROLE, "tablist")
+    if v.skips() { return }
+    for i in 0..titles.len() {
+        let on = i == open
+        let off = disabled.contains(i)
+        // Bloodify editorial tab underline: subtle hairline when idle, crimson glow when active.
+        let line = if on { 3.0 } else { 1.0 }
+        let tab = v.begin("$i", native.V_VIEW, native.Style {
+            grow: 1.0
+            align: .Center
+            justify: .Center
+            min_height: 44.0
+            padding_x: 10.0
+            padding_top: 10.0
+            padding_bottom: 11.0 - line
+            border_bottom: line
+            border_color: if on { t.accent } else { t.line.fade(0.42) }
+            press_opacity: 0.65
+        })
+        if !off { v.on_press(send(i)) }
+        v.set_str(tab, native.K_ACCESSIBILITY_ROLE, "tab")
+        v.label(titles[i])
+        v.set_json(tab, native.K_ACCESSIBILITY_STATE, "{\"selected\":$on,\"disabled\":$off}")
+        v.text("title", titles[i], native.Style { font_size: 14.5, line_height: 20.0, weight: if on { .Bold } else { .Medium }, text_align: .Center, color: if on { t.on_accent } else { t.soft }, opacity: if off { 0.5 } else { 1.0 } })
+        v.close()
+    }
+}

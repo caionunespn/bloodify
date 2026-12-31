@@ -1,0 +1,32 @@
+namespace app.rubro
+
+/// Lines that belong together in one box, as on a settings page, with a title
+/// above. An empty `title` leaves only the box. Between the lines, use `divider`.
+pub fn group<Msg>(mut v: native.View<Msg>, key: str, title: str, body: |mut native.View<Msg>| -> ()) {
+    let t = theme(v.env.dark)
+    let _ = v.begin(key, native.V_VIEW, native.Style { gap: 8.0 })
+    defer v.close()
+    if v.skips() { return }
+    if !title.is_empty() {
+        let anton = v.font("Anton")
+        let heading = v.begin("title", native.V_TEXT, native.Style { padding_x: 4.0, font: anton, font_size: 21.0, line_height: 25.0, letter_spacing: 0.3, color: t.ink })
+        if v.env.platform is .Ios { v.set_bool(heading, native.K_ACCESSIBLE, true) }
+        v.role(.Header)
+        v.raw("text", title)
+        v.close()
+    }
+    v.col("box", native.Style {
+        background: native.rgb(0x1B1014)
+        gradient_to: t.card
+        gradient_angle: 160.0
+        border_width: 1.0
+        border_color: t.ink.fade(0.12)
+        radius: 16.0
+        padding_x: 16.0
+    }, body)
+}
+
+/// A thin line between two lines of a group.
+pub fn divider<Msg>(mut v: native.View<Msg>, key: str) {
+    v.space(key, native.Style { height: 1.0, background: theme(v.env.dark).line })
+}

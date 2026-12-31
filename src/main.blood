@@ -58,8 +58,7 @@ pub struct State {
     pub angle: f32 = 0.0
     pub beat: f32 = 0.0
     pub position: f32 = 0.0
-    pub pitch: f32 = 1.0
-    pub pitch_grab: f32 = 1.0
+    pub pitch: rubro.Slide = rubro.Slide { value: 100, from: 100 }
     pub scrub_grab: f32 = 0.0
     pub eq_preset: u64 = 0
     pub deck_x: native.Hand = native.Hand {}
@@ -73,6 +72,7 @@ pub struct State {
     pub engine_name: str = "native"
     pub engine_steps: u64 = 0
     pub stats_tick: u64 = 0
+    pub toast: str = ""
 }
 
 @derive(Eq)
@@ -117,15 +117,20 @@ pub enum Msg {
     SetAudio(bool)
     SetHud(bool)
     SetEq(u64)
-    SetPitch(f32)
+    SetPitch(i64)
+    SlidePitch(rubro.Slide)
     DragDeck(native.Drag)
     Scrub(native.Drag, f32)
-    DragPitch(native.Drag, f32)
     SeekTo(f32)
     TapLyric(f32)
     Search(str)
     SetGenre(u64)
     MoreSearch
+    ToastGone
+}
+
+pub fn State.pitch_rate(s: State) -> f32 {
+    clamp_f32(s.pitch.value.to_f32() / 100.0, 0.75, 1.50)
 }
 
 pub fn State.active_track(s: State) -> Track {
@@ -177,7 +182,7 @@ priv fn State.ensure_catalog(mut s: State) {
 priv fn sync_audio(s: State, mut cmds: native.Cmds<Msg>) {
     let t = s.active_track()
     if s.playing && s.audio_on && !t.preview.is_empty() {
-        let args = "[${native.quoted(t.preview)},${s.pitch},${native.quoted(t.title)},${native.quoted(t.artist)},${native.quoted(t.album)},${native.quoted(t.cover)}]"
+        let args = "[${native.quoted(t.preview)},${s.pitch_rate()},${native.quoted(t.title)},${native.quoted(t.artist)},${native.quoted(t.album)},${native.quoted(t.cover)}]"
         cmds.call("audio", "play", args)
         let lp = if s.play_mode == 2 { "true" } else { "false" }
         cmds.call("audio", "setLoop", "[$lp]")
@@ -396,6 +401,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: native.Cmds<Msg>) {
             cmds.haptic(.Medium)
             sync_widget(s, mut cmds)
             cmds.call("widget", "pin", "[]")
+            s.toast = tr(s.lang_pt, "Widget sent to Home Screen", "Widget enviado para a tela inicial")
         }
         .WidgetAction(act) => {
             if act == "toggle" {
@@ -428,11 +434,12 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: native.Cmds<Msg>) {
         .Tick => {
             if s.playing {
                 let dt = 0.10
-                s.angle += dt * 42.0 * s.pitch
+                let rate = s.pitch_rate()
+                s.angle += dt * 42.0 * rate
                 if s.angle >= 360000.0 { s.angle -= 360000.0 }
                 s.beat += dt * 2.2
                 if !s.scrubbing && !s.audio_synced {
-                    s.position += dt * s.pitch
+                    s.position += dt * rate
                     let dur = s.playable_duration()
                     if dur > 0.0 && s.position >= dur {
                         if s.play_mode == 2 {
@@ -600,9 +607,14 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: native.Cmds<Msg>) {
             cmds.haptic(.Select)
         }
         .SetPitch(val) => {
-            s.pitch = clamp_f32(val, 0.75, 1.50)
+            let clamped = std.num.clamp(val, 75, 150)
+            s.pitch = rubro.Slide { value: clamped, from: clamped }
             cmds.haptic(.Select)
-            if s.uses_preview_clock() { cmds.call("audio", "rate", "[${s.pitch}]") }
+            if s.uses_preview_clock() { cmds.call("audio", "rate", "[${s.pitch_rate()}]") }
+        }
+        .SlidePitch(slide) => {
+            s.pitch = slide
+            if s.uses_preview_clock() { cmds.call("audio", "rate", "[${s.pitch_rate()}]") }
         }
         .DragDeck(drag) => {
             s.deck_x = drag.across(0.0)
@@ -641,13 +653,6 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: native.Cmds<Msg>) {
                 if s.uses_preview_clock() {
                     cmds.call("audio", "seek", "[${s.position}]")
                 }
-            }
-        }
-        .DragPitch(drag, width) => {
-            if drag.phase is .Start { s.pitch_grab = s.pitch }
-            if width > 0.0 {
-                s.pitch = clamp_f32(s.pitch_grab + (drag.x / width) * 0.75, 0.75, 1.50)
-                if s.uses_preview_clock() { cmds.call("audio", "rate", "[${s.pitch}]") }
             }
         }
         .SeekTo(sec) => {
@@ -694,10 +699,14 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: native.Cmds<Msg>) {
             s.search_limit += 40
             cmds.haptic(.Light)
         }
+        .ToastGone => {
+            s.toast = ""
+        }
     }
 }
 
 pub fn draw(s: State, mut v: native.View<Msg>) {
+    v.env.dark = true
     if !s.ready { v.on_open(.Init) }
     // Always drawn: each asks once, and an answer that comes after .Init would be lost otherwise
     v.call("load_likes", "storage", "get", "[\"bloodify_likes\"]") { move r => .LoadedLikes(r.ok, r.body.clone()) }
@@ -762,6 +771,7 @@ pub fn draw(s: State, mut v: native.View<Msg>) {
                 }
 
                 bottom_chrome(s, mut v, p, track)
+                rubro.toast(mut v, "toast", s.toast, .ToastGone)
             }
         }
 
@@ -783,17 +793,11 @@ pub fn draw(s: State, mut v: native.View<Msg>) {
         }
 
         if s.queue_open {
-            v.screen("queue", native.Screen { presentation: .Sheet, header: false, background: PAPER }) { v =>
-                v.on_back(.OpenQueue(false))
-                queue_sheet(s, mut v, p, track)
-            }
+            queue_sheet(s, mut v, p, track)
         }
 
         if s.deck_open {
-            v.screen("deck", native.Screen { presentation: .Sheet, header: false, background: PAPER }) { v =>
-                v.on_back(.OpenDeck(false))
-                deck_sheet(s, mut v, p, track)
-            }
+            deck_sheet(s, mut v, p, track)
         }
     }
 }

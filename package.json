@@ -17,7 +17,7 @@
     "doctor": "blood-native doctor"
   },
   "dependencies": {
-    "blood-native": "file:vendor/blood-native-0.2.1.tgz",
+    "blood-native": "file:vendor/blood-native-0.2.3.tgz",
     "expo": "~58.1.0",
     "expo-audio": "^58.0.12",
     "expo-file-system": "~58.0.18",

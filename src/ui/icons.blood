@@ -77,43 +77,6 @@ pub fn ico_shuffle(mut v: native.View<Msg>, key: str, size: f32, color: native.C
     }
 }
 
-pub fn ico_sliders(mut v: native.View<Msg>, key: str, size: f32, color: native.Color) {
-    v.svg(key, native.Svg { width: size, height: size, vb_width: 24.0, vb_height: 24.0, color }, native.Style {}) { v =>
-        let sh = stroke_shape(1.9)
-        v.line("l1", 4.0, 7.0, 20.0, 7.0, sh)
-        v.line("l2", 4.0, 12.0, 20.0, 12.0, sh)
-        v.line("l3", 4.0, 17.0, 20.0, 17.0, sh)
-        v.circle("c1", 9.0, 7.0, 2.3, fill_shape())
-        v.circle("c2", 15.5, 12.0, 2.3, fill_shape())
-        v.circle("c3", 10.5, 17.0, 2.3, fill_shape())
-    }
-}
-
-pub fn ico_disc(mut v: native.View<Msg>, key: str, size: f32, color: native.Color) {
-    v.svg(key, native.Svg { width: size, height: size, vb_width: 24.0, vb_height: 24.0, color }, native.Style {}) { v =>
-        let sh = stroke_shape(1.9)
-        v.circle("outer", 12.0, 12.0, 8.8, sh)
-        v.circle("mid", 12.0, 12.0, 5.2, native.Shape { fill: .None, stroke: .Current, stroke_width: 1.0, stroke_opacity: 0.45 })
-        v.circle("core", 12.0, 12.0, 2.2, sh)
-    }
-}
-
-pub fn ico_compass(mut v: native.View<Msg>, key: str, size: f32, color: native.Color) {
-    v.svg(key, native.Svg { width: size, height: size, vb_width: 24.0, vb_height: 24.0, color }, native.Style {}) { v =>
-        let sh = stroke_shape(2.0)
-        v.circle("c", 11.0, 11.0, 6.8, sh)
-        v.line("l", 16.0, 16.0, 20.2, 20.2, sh)
-    }
-}
-
-pub fn ico_search_tab(mut v: native.View<Msg>, key: str, size: f32, color: native.Color, active: bool) {
-    v.svg(key, native.Svg { width: size, height: size, vb_width: 24.0, vb_height: 24.0, color }, native.Style {}) { v =>
-        let sh = stroke_shape(if active { 2.5 } else { 1.85 })
-        v.circle("c", 10.8, 10.8, 6.8, sh)
-        v.line("l", 15.8, 15.8, 20.4, 20.4, sh)
-    }
-}
-
 pub fn ico_library_tab(mut v: native.View<Msg>, key: str, size: f32, color: native.Color, active: bool) {
     v.svg(key, native.Svg { width: size, height: size, vb_width: 24.0, vb_height: 24.0, color }, native.Style {}) { v =>
         let sh = stroke_shape(if active { 2.4 } else { 1.85 })
@@ -144,15 +107,6 @@ pub fn ico_repeat_one(mut v: native.View<Msg>, key: str, size: f32, color: nativ
     }
 }
 
-pub fn ico_library(mut v: native.View<Msg>, key: str, size: f32, color: native.Color) {
-    v.svg(key, native.Svg { width: size, height: size, vb_width: 24.0, vb_height: 24.0, color }, native.Style {}) { v =>
-        let sh = stroke_shape(1.9)
-        v.line("a", 5.0, 5.0, 5.0, 19.0, sh)
-        v.line("b", 10.0, 5.0, 10.0, 19.0, sh)
-        v.path("c", "M15 5.5l4.2 13", sh)
-    }
-}
-
 pub fn ico_volume(mut v: native.View<Msg>, key: str, size: f32, color: native.Color, on: bool) {
     v.svg(key, native.Svg { width: size, height: size, vb_width: 24.0, vb_height: 24.0, color }, native.Style {}) { v =>
         let sh = stroke_shape(1.9)
@@ -167,46 +121,9 @@ pub fn ico_volume(mut v: native.View<Msg>, key: str, size: f32, color: native.Co
     }
 }
 
-pub fn ico_close(mut v: native.View<Msg>, key: str, size: f32, color: native.Color) {
-    v.svg(key, native.Svg { width: size, height: size, vb_width: 24.0, vb_height: 24.0, color }, native.Style {}) { v =>
-        let sh = stroke_shape(2.1)
-        v.line("a", 6.5, 6.5, 17.5, 17.5, sh)
-        v.line("b", 17.5, 6.5, 6.5, 17.5, sh)
-    }
-}
-
-pub fn ico_home(mut v: native.View<Msg>, key: str, size: f32, color: native.Color) {
-    v.svg(key, native.Svg { width: size, height: size, vb_width: 24.0, vb_height: 24.0, color }, native.Style {}) { v =>
-        let sh = stroke_shape(1.9)
-        v.path("h", "M4 10.5L12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5h-4.2v-5.8h-4.6v5.8H5.5A1.5 1.5 0 0 1 4 19v-8.5z", sh)
-    }
-}
-
-pub fn ico_down(mut v: native.View<Msg>, key: str, size: f32, color: native.Color) {
-    v.svg(key, native.Svg { width: size, height: size, vb_width: 24.0, vb_height: 24.0, color }, native.Style {}) { v =>
-        v.path("d", "M6 9l6 6 6-6", stroke_shape(2.2))
-    }
-}
-
 pub fn ico_back(mut v: native.View<Msg>, key: str, size: f32, color: native.Color) {
     v.svg(key, native.Svg { width: size, height: size, vb_width: 24.0, vb_height: 24.0, color }, native.Style {}) { v =>
         v.path("b", "M15 6l-6 6 6 6", stroke_shape(2.2))
-    }
-}
-
-pub fn ico_bolt(mut v: native.View<Msg>, key: str, size: f32, color: native.Color) {
-    v.svg(key, native.Svg { width: size, height: size, vb_width: 24.0, vb_height: 24.0, color }, native.Style {}) { v =>
-        v.path("b", "M13.2 2.8L5.5 13.2h5.8l-1.1 8 8.3-10.6h-5.8l.5-7.8z", fill_shape())
-    }
-}
-
-pub fn ico_queue(mut v: native.View<Msg>, key: str, size: f32, color: native.Color) {
-    v.svg(key, native.Svg { width: size, height: size, vb_width: 24.0, vb_height: 24.0, color }, native.Style {}) { v =>
-        let sh = stroke_shape(2.0)
-        v.line("l1", 4.0, 6.5, 20.0, 6.5, sh)
-        v.line("l2", 4.0, 12.0, 16.0, 12.0, sh)
-        v.line("l3", 4.0, 17.5, 13.0, 17.5, sh)
-        v.path("p", "M17.5 14.5L21 16.8L17.5 19.1Z", fill_shape())
     }
 }
 

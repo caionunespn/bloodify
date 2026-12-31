@@ -1,8 +1,9 @@
 <p align="center"><img src="docs/capa.jpg" alt="Bloodify: the vinyl player and the home screen" width="100%"></p>
 
 <p align="center">
-  <a href="https://blood-lang.org"><img src="docs/selos/blood.svg" alt="Blood 0.0.23"></a>
-  <a href="https://github.com/erkamyaman/blood-native"><img src="docs/selos/blood-native.svg" alt="Blood Native, main branch of December 25"></a>
+  <a href="https://blood-lang.org"><img src="docs/selos/blood.svg" alt="Blood 0.0.28"></a>
+  <a href="https://github.com/erkamyaman/blood-native"><img src="docs/selos/blood-native.svg" alt="Blood Native 0.2.3"></a>
+  <a href="https://github.com/caionunespn/rubro"><img src="docs/selos/rubro.svg" alt="Rubro: 18 components"></a>
   <img src="docs/selos/expo.svg" alt="Expo 58">
   <a href="LICENSE"><img src="docs/selos/license.svg" alt="MIT license"></a>
 </p>
@@ -11,7 +12,7 @@
 
 <p align="center"><b>English</b> · <a href="README.pt-BR.md">Português</a></p>
 
-Bloodify is a music app written in [Blood](https://blood-lang.org), a young compiled language, and drawn with real iOS and Android views by [Blood Native](https://github.com/erkamyaman/blood-native). I built it to compare Blood Native with React Native, so I also wrote [the same app in React Native](react-native) and measured both on the same phone.
+Bloodify is a music app written in [Blood](https://blood-lang.org), a young compiled language, drawn with real iOS and Android views by [Blood Native](https://github.com/erkamyaman/blood-native), and styled with [Rubro](https://github.com/caionunespn/rubro) UI components. I built it to compare Blood Native with React Native, so I also wrote [the same app in React Native](react-native) and measured both on the same phone.
 
 <p align="center"><img src="docs/bloodify.gif" alt="Home, player and search running on a Galaxy A07" width="100%"></p>
 
@@ -56,18 +57,19 @@ Blood Native on the left, React Native on the right. In the search, both type th
 
 | | |
 |---|---|
-| **Player** | Looping video, vinyl, cover or synced lyrics |
+| **Player** | Full-bleed looping Canvas video, spinning vinyl, cover or synced lyrics — with a 2-column landscape layout and swipe-to-dismiss mini player |
 | **Search** | About 10,000 Brazilian songs on the phone. It forgives accents and one wrong letter |
-| **Library** | Playlists, queue and likes |
-| **Sound deck** | Changes the speed, from 0.75x to 1.5x |
-| **Widget** | On the Android home screen |
-| **Languages** | English and Portuguese |
+| **Library** | Playlists, queue, likes and live engine telemetry |
+| **Sound deck** | Native bottom sheet with a rotation slider (`0.75x` to `1.5x`), RPM & EQ presets |
+| **Rubro UI** | 18 accessible components copied via [`rubro`](https://github.com/caionunespn/rubro) (`button`, `chip`, `tabs`, `search`, `sheet`, `slider`, `card`, `group`, `item`, `badge`, `banner`, `empty`, `skeleton`, `progress`, `toast`, `icon`, `theme`, `tone`) and adapted to Bloodify's dark-crimson identity |
+| **Widget** | Responsive Android home screen widget (5 adaptive sizes) |
+| **Languages** | English and Portuguese (live toggle) |
 
 ## Run it
 
-You need [Blood 0.0.23](https://github.com/anomalyco/blood/releases/tag/v0.0.23), Node 22.13 or newer, and the NDK from Android Studio. It has to be 0.0.23: newer versions of Blood refuse the project.
+You need [Blood 0.0.28](https://github.com/anomalyco/blood/releases/tag/v0.0.28), Node 22.13 or newer, and the NDK from Android Studio.
 
-Blood Native comes in `vendor/`, so there is nothing else to install. It is the same build that was measured. The newest release on npm, 0.2.2, doesn't have the Windows support of `main` yet, and Bloodify doesn't build with it on Windows.
+Blood Native `0.2.3` (`origin/main`, with Windows support and Blood `0.0.28`) comes packed in `vendor/`, so there is nothing else to install. The historical benchmark numbers above were measured earlier on the December 25 `main` build (`Blood 0.0.23`), and their raw data stays in [`bench/`](bench/README.md).
 
 ```sh
 npm install
@@ -92,7 +94,7 @@ The React Native app builds the same way, inside `react-native/`, after its own 
 > The widget was written by hand inside `android/`, in both apps, so don't run `expo prebuild --clean`: it deletes it.
 
 > [!NOTE]
-> On Windows, `npm test` needs the Visual Studio C++ tools, `lld-link` in the `PATH`, and the "x64 Native Tools" prompt. Without them it stops at `program not executable`.
+> On Windows, `npm test` needs the Visual Studio C++ tools and LLVM (`C:\Program Files\LLVM\bin` ahead of MinGW in `PATH`, with `clang` and `lld-link`). Without them it stops at `program not executable`.
 
 ## How the code is organized
 
@@ -105,13 +107,15 @@ src/
     player/           player, queue, deck, lyrics
     search.blood
     collection.blood  the Library tab
-  ui/                 theme, icons, cover, mini player and tab bar
+  ui/                 Rubro components (theme, button, chip, tabs, search, sheet, slider,
+                      card, group, item, badge, banner, empty, skeleton, progress, toast,
+                      icon, tone) + Bloodify palette, custom icons, cover, mini player & tab bar
   data/               songs, playlists, search and the iTunes replies
 react-native/         the same app in React Native
 bench/                scripts and data of the measurements
 ```
 
-What only one screen uses stays with it. What a second screen needs moves to `ui/` or `data/`. Folders only organize: every file shares the `app` namespace.
+What only one screen uses stays with it. What a second screen needs moves to `ui/` or `data/`. App files share the `app` namespace, while the copied Rubro components live in `app.rubro` and stay diffable with `npx rubro diff`.
 
 ## Where the songs come from
 
